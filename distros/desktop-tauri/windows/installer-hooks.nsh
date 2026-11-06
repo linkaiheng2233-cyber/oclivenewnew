@@ -4,7 +4,7 @@
 
 Var OCLiveDesktopShortcutPath
 Var OCLiveShortcutIconPath
-Var OCLiveUninstallerHandle
+Var OCLiveUninstallLog
 Var OCLiveOwnedUninstallEntry
 
 !macro OCLIVE_REFRESH_SHORTCUT ShortcutPath
@@ -78,50 +78,108 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+; Log outside the installation and optional user-data directories.
+!macro OCLIVE_UNINSTALL_TRACE Message
+  DetailPrint "${Message}"
+  Push $3
+  ClearErrors
+  FileOpen $3 "$OCLiveUninstallLog" a
+  ${IfNot} ${Errors}
+    FileSeek $3 0 END
+    FileWrite $3 "${Message}$\r$\n"
+    FileClose $3
+  ${EndIf}
+  Pop $3
+  ClearErrors
+!macroend
+
+!macro OCLIVE_UNINSTALL_STOP Message
+  !insertmacro OCLIVE_UNINSTALL_TRACE "Uninstall stopped: ${Message}"
+  MessageBox MB_OK|MB_ICONEXCLAMATION "${Message}$\r$\nDiagnostic log: $OCLiveUninstallLog" /SD IDOK
+  SetErrorLevel 2
+  Quit
+!macroend
+
+; Return 1 in $2 only for this build at the registered installation path.
+!macro OCLIVE_MATCH_UNINSTALL_REGISTRATION
+  StrCpy $2 0
+  ReadRegStr $1 HKCU "${UNINSTKEY}" "UninstallString"
+  ${If} $1 == "$\"$INSTDIR\uninstall.exe$\""
+  ${OrIf} $1 == "$INSTDIR\uninstall.exe"
+    ReadRegStr $1 HKCU "${UNINSTKEY}" "DisplayVersion"
+    ${If} $1 == "${VERSION}"
+      StrCpy $2 1
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 !macro NSIS_HOOK_PREUNINSTALL
   !if "${INSTALLMODE}" == "currentUser"
     Push $0
     Push $1
     Push $2
+    System::Call 'kernel32::GetCurrentProcessId() i.r0'
+    StrCpy $OCLiveUninstallLog "$TEMP\OCLive-ChatPro-uninstall-$0.log"
+    !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall started (version ${VERSION}, process $0, HKCU, architecture ${ARCH}, update $UpdateMode)."
     StrCpy $OCLiveOwnedUninstallEntry 0
-    ; DELETE. A missing key or parent leaves nothing for the uninstaller to remove.
-    !insertmacro OCLIVE_OPEN_UNINSTALL_REGISTRATION 0x10000
-    DetailPrint "Chat Pro uninstall registration preflight (HKCU result $0)."
-    ${If} $0 <> 0
-    ${AndIf} $0 <> 2
-    ${AndIf} $0 <> 3
-      DetailPrint "Uninstall stopped because Windows denied access to the registration (error $0)."
-      MessageBox MB_OK|MB_ICONEXCLAMATION "Windows could not grant access to remove the Chat Pro entry from Installed apps (error $0). Chat Pro is still installed. Retry from the installing account or contact support." /SD IDOK
-      SetErrorLevel 2
-      Quit
-    ${EndIf}
+    ; DELETE | KEY_QUERY_VALUE in the same registry view as the installer.
+    !insertmacro OCLIVE_OPEN_UNINSTALL_REGISTRATION 0x10001
+    !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall registration preflight (HKCU result $0, access and view $1)."
     ${If} $0 = 0
-      ReadRegStr $1 HKCU "${UNINSTKEY}" "UninstallString"
-      ${If} $1 != "$\"$INSTDIR\uninstall.exe$\""
-      ${AndIf} $1 != "$INSTDIR\uninstall.exe"
-        DetailPrint "Chat Pro uninstall registration points to a different installation."
-        MessageBox MB_OK|MB_ICONEXCLAMATION "The Installed apps entry points to a different Chat Pro installation. Open that installation's uninstaller or contact support." /SD IDOK
-        SetErrorLevel 2
-        Quit
+      !insertmacro OCLIVE_MATCH_UNINSTALL_REGISTRATION
+      ${If} $2 <> 1
+        !insertmacro OCLIVE_UNINSTALL_STOP "The Installed apps entry belongs to a different Chat Pro installation or version. Open its registered uninstaller."
       ${EndIf}
       StrCpy $OCLiveOwnedUninstallEntry 1
+      !insertmacro OCLIVE_UNINSTALL_TRACE "Current account owns the matching Installed apps entry."
+    ${ElseIf} $0 = 2
+    ${OrIf} $0 = 3
+      ; Tauri records the path separately. Require this evidence if the entry
+      ; is already gone so another user's uninstaller cannot erase this install.
+      ReadRegStr $1 HKCU "${MANUPRODUCTKEY}" ""
+      ${If} $1 != "$INSTDIR"
+        !insertmacro OCLIVE_UNINSTALL_STOP "This Windows account has no matching Chat Pro installation record. Run the uninstaller from the account that installed it."
+      ${EndIf}
+      !insertmacro OCLIVE_UNINSTALL_TRACE "Installed apps entry absent. Current account owns the recorded installation path."
+    ${Else}
+      !insertmacro OCLIVE_UNINSTALL_STOP "Windows could not open the Chat Pro entry for removal (error $0). Retry from the installing account."
     ${EndIf}
-    ; Keep the original executable at its registered path through Tauri's
-    ; early Delete. Windows releases this handle if the uninstall aborts.
-    ; GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING.
-    System::Call 'kernel32::CreateFileW(w "$INSTDIR\uninstall.exe", i 0x80000000, i 1, p 0, i 3, i 0x80, p 0) p.r0 ?e'
-    Pop $2
-    ${If} $0 P= -1
-      DetailPrint "Could not keep the Chat Pro uninstaller available (file result $2)."
-      MessageBox MB_OK|MB_ICONEXCLAMATION "Windows could not keep the Chat Pro uninstaller available (error $2). Close other installers and retry." /SD IDOK
-      SetErrorLevel 2
-      Quit
-    ${EndIf}
-    StrCpy $OCLiveUninstallerHandle $0
     Pop $2
     Pop $1
     Pop $0
   !endif
+!macroend
+
+; The custom template calls this before optional data cleanup. The original
+; uninstaller is still in place, so a failure leaves a usable retry path.
+!macro OCLIVE_REMOVE_OWNED_UNINSTALL_REGISTRATION
+  Push $0
+  Push $1
+  Push $2
+  ${If} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    !insertmacro OCLIVE_UNINSTALL_STOP "The Chat Pro executable is still present. Close Chat Pro and retry the uninstaller."
+  ${EndIf}
+  !insertmacro OCLIVE_OPEN_UNINSTALL_REGISTRATION 0x0001
+  !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall registration before removal (HKCU result $0)."
+  ${If} $0 = 0
+    !insertmacro OCLIVE_MATCH_UNINSTALL_REGISTRATION
+    ${If} $2 <> 1
+    ${OrIf} $OCLiveOwnedUninstallEntry <> 1
+      !insertmacro OCLIVE_UNINSTALL_STOP "The Installed apps entry changed during uninstall. The original uninstaller is still available."
+    ${EndIf}
+    !insertmacro OCLIVE_UNINSTALL_REGISTRY_VIEW
+    System::Call 'advapi32::RegDeleteKeyExW(p 0x80000001, w "${UNINSTKEY}", i r1, i 0) i.r0'
+    !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall registration removal (HKCU result $0, view $1)."
+    !insertmacro OCLIVE_OPEN_UNINSTALL_REGISTRATION 0x0001
+  ${EndIf}
+  !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall registration verification (HKCU result $0)."
+  ${If} $0 <> 2
+  ${AndIf} $0 <> 3
+    !insertmacro OCLIVE_UNINSTALL_STOP "Windows could not verify removal of the Chat Pro entry (registry result $0). The original uninstaller is still available for retry."
+  ${EndIf}
+  Pop $2
+  Pop $1
+  Pop $0
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
@@ -129,33 +187,22 @@ FunctionEnd
     Push $0
     Push $1
     Push $2
-    ; KEY_QUERY_VALUE. Confirm the registration actually went away.
     !insertmacro OCLIVE_OPEN_UNINSTALL_REGISTRATION 0x0001
-    DetailPrint "Chat Pro uninstall registration after cleanup (HKCU result $0)."
-    ${If} $0 = 0
-    ${AndIf} $OCLiveOwnedUninstallEntry = 1
-      ReadRegStr $2 HKCU "${UNINSTKEY}" "UninstallString"
-      ${If} $2 == "$\"$INSTDIR\uninstall.exe$\""
-      ${OrIf} $2 == "$INSTDIR\uninstall.exe"
-        !insertmacro OCLIVE_UNINSTALL_REGISTRY_VIEW
-        ; Retry only this verified leaf in the same hive and view.
-        System::Call 'advapi32::RegDeleteKeyExW(p 0x80000001, w "${UNINSTKEY}", i r1, i 0) i.r0'
-        DetailPrint "Chat Pro uninstall registration retry (HKCU result $0)."
-        !insertmacro OCLIVE_OPEN_UNINSTALL_REGISTRATION 0x0001
-        DetailPrint "Chat Pro uninstall registration after retry (HKCU result $0)."
-      ${EndIf}
-    ${EndIf}
+    !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall registration before uninstaller cleanup (HKCU result $0)."
     ${If} $0 <> 2
     ${AndIf} $0 <> 3
-      DetailPrint "Could not verify removal of the uninstall registration (registry result $0)."
-      MessageBox MB_OK|MB_ICONEXCLAMATION "The uninstaller could not verify removal of the Chat Pro entry from Installed apps (registry result $0). The original uninstaller is still available for retry. Keep this message for support." /SD IDOK
-      SetErrorLevel 2
-      Quit
+      !insertmacro OCLIVE_UNINSTALL_STOP "The Chat Pro entry could not be confirmed absent. The original uninstaller is still available."
     ${EndIf}
-    StrCpy $0 $OCLiveUninstallerHandle
-    System::Call 'kernel32::CloseHandle(p r0)'
-    Delete "$INSTDIR\uninstall.exe"
-    RMDir "$INSTDIR"
+    ${If} $UpdateMode = 1
+      !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall completed for update. The installer will replace the uninstaller."
+    ${Else}
+      Delete "$INSTDIR\uninstall.exe"
+      ${If} ${FileExists} "$INSTDIR\uninstall.exe"
+        !insertmacro OCLIVE_UNINSTALL_STOP "The Installed apps entry is gone. Windows could not remove the remaining uninstaller file."
+      ${EndIf}
+      RMDir "$INSTDIR"
+      !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall completed."
+    ${EndIf}
     Pop $2
     Pop $1
     Pop $0
