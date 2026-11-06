@@ -3511,7 +3511,7 @@ dependencies = [
 
 [[package]]
 name = "oclivenewnew-tauri"
-version = "0.6.0-rc.10"
+version = "0.6.0-rc.11"
 dependencies = [
  "anyhow",
  "arc-swap",
