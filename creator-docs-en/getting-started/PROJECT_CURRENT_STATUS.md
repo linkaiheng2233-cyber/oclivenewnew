@@ -12,8 +12,8 @@
 
 | Item | Value |
 |------|--------|
-| Desktop app semver | **0.6.0-rc.9** ([package.json](../../package.json), [Tauri config](../../distros/desktop-tauri/tauri.conf.json), [desktop manifest](../../distros/desktop-tauri/Cargo.toml) agree, for internal testing) |
-| Windows MSI numeric version | **0.6.0.9**, mapped to the desktop candidate independently of CLI/kernel versions |
+| Desktop app semver | **0.6.0-rc.10** ([package.json](../../package.json), [Tauri config](../../distros/desktop-tauri/tauri.conf.json), [desktop manifest](../../distros/desktop-tauri/Cargo.toml) agree, for internal testing) |
+| Windows MSI numeric version | **0.6.0.10**, mapped to the desktop candidate independently of CLI/kernel versions |
 | CLI / runtime / validation | **0.1.0 / 0.2.0 / 0.1.0**; [CLI](../../kernel/crates/oclive-cli/Cargo.toml), [runtime](../../kernel/crates/oclive_kernel_runtime/Cargo.toml), [validation](../../kernel/crates/oclive_validation/Cargo.toml) manifests |
 | Default HTTP API (`--api`) | `http://127.0.0.1:8420` (`GET /health` is public for readiness; all other routes require `OCLIVE_API_TOKEN` by default) |
 | User-visible change log | **[CHANGELOG.en.md](../../CHANGELOG.en.md)** (English) · **[CHANGELOG.md](../../CHANGELOG.md)** (Chinese; keep both in sync for each entry) |
@@ -21,6 +21,8 @@
 ---
 
 ## What this repo (`oclivenewnew`) delivers
+
+- **2026-11-06 rc.10 internal candidate.** Includes the fixes for retryable uninstall registration, verified explicit recall, and reconnect when local history blocks startup. The new candidate manifest identifies the installers, bundled kernel, and independent-machine checks.
 
 - **2026-11-05 rc.9 internal candidate.** Includes fixes for explicit memory routing, history database startup protection, desktop startup diagnostics and EXE uninstall registration. The frozen manifest identifies the installers, development-machine evidence and independent-machine checks still due. Public release follows its own formal gates.
 
