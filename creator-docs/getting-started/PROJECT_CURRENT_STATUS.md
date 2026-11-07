@@ -4,7 +4,7 @@
 
 [English](../../creator-docs-en/getting-started/PROJECT_CURRENT_STATUS.md)
 
-**快照日期**：2026-11-07。随版本或交付状态变化更新；文档更新本身不产生新的运行验收。
+**快照日期**：2026-11-08。随版本或交付状态变化更新；文档更新本身不产生新的运行验收。
 
 ---
 
@@ -12,8 +12,8 @@
 
 | 项 | 值 |
 |----|-----|
-| 桌面应用语义化版本 | **0.6.0-rc.12**（[package.json](../../package.json)、[Tauri 配置](../../distros/desktop-tauri/tauri.conf.json)、[桌面 manifest](../../distros/desktop-tauri/Cargo.toml) 对齐，供内测验收） |
-| Windows MSI 数值版本 | **0.6.0.12**，与桌面候选版对应，独立于 CLI 和内核版本 |
+| 桌面应用语义化版本 | **0.6.0-rc.13**（[package.json](../../package.json)、[Tauri 配置](../../distros/desktop-tauri/tauri.conf.json)、[桌面 manifest](../../distros/desktop-tauri/Cargo.toml) 对齐，供内测验收） |
+| Windows MSI 数值版本 | **0.6.0.13**，与桌面候选版对应，独立于 CLI 和内核版本 |
 | CLI / runtime / validation | **0.1.0 / 0.2.0 / 0.1.0**；分别见 [CLI](../../kernel/crates/oclive-cli/Cargo.toml)、[runtime](../../kernel/crates/oclive_kernel_runtime/Cargo.toml)、[validation](../../kernel/crates/oclive_validation/Cargo.toml) |
 | 默认 HTTP API（`--api`） | `http://127.0.0.1:8420`（`GET /health` 公开探活；其余路由默认强制 `OCLIVE_API_TOKEN`） |
 | 用户可见变更流水 | **[CHANGELOG.md](../../CHANGELOG.md)**（中文）· **[CHANGELOG.en.md](../../CHANGELOG.en.md)**（英文，与中文同步维护条目） |
@@ -21,6 +21,8 @@
 ---
 
 ## 交付面（本仓库 `oclivenewnew`）
+
+- **2026-11-08 rc.13 内测候选准备**。包含修复提交 `3cb26085` 的恢复历史续接与角色库后台读取修补。接收方已核对源码资料，修复后原生安装器尚待交付。桌面版本映射为 `0.6.0-rc.13` / MSI `0.6.0.13`；实际冻结提交、安装器及内核身份以本候选清单为准，新机正常重启续聊与独立账户卸载 U2 仍待验。
 
 - **2026-11-07 rc.12 回传与源码续修**。回传记录为 8 项通过、1 项失败、1 项未测：原路径普通双击卸载、明确记忆首答及缺库保护通过，恢复历史后的最近对话续接失败；独立账户卸载 U2 仍未测。后续前端修补修正历史场景选择与角色库启动读取，见 [CHANGELOG](../../CHANGELOG.md)。新候选仍须验证恢复历史后续聊，原包结论与新源码验证分别记录。
 

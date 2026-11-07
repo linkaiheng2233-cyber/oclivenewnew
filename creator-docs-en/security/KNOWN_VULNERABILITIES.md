@@ -9,13 +9,14 @@ This file treats **vulnerability-level** hits from `cargo audit` on the workspac
 
 ## Current status
 
-Rerunning `cargo audit --json` for rc.8 preparation still reports 699 dependencies, 0 vulnerabilities and 10 existing warnings, exit 0. This lockfile change only synchronizes the desktop crate candidate version; no further dependencies or ignores change.
+Rerunning `cargo audit --json` for rc.13 on 2026-11-08 reports 699 dependencies, 0 vulnerabilities and 10 existing warnings, exit 0, with 1,422 advisories in the refreshed database. This lockfile change only synchronizes the desktop crate candidate version; dependencies and ignores are unchanged. Production and full npm high-severity gates exit 0. Low/moderate counts describe this scan snapshot, not an upgrade performed in this change.
 
 | Item | Value |
 |------|-----|
 | **cargo-audit version** | **0.22.2** (pin this major line for comparable reports) |
-| **Last scan date** | **2026-11-03** (after refreshing advisory-db, `cargo audit --no-fetch --json` checked the same snapshot: **1,402** advisories; final scan **699** dependency entries, 0 vulnerabilities / 10 warnings, exit code **0**. Add direct edges to already locked `same-file 1.0.6` and the official `tauri-plugin-single-instance 2.4.5`; update `async-executor 1.14.0 → 1.14.1`. Preserve other existing package versions, dependency edges and ignores) |
-| **Current npm scan** | Production **0**; full graph **3 low / 42 moderate / 0 high / 0 critical**. This new advisory snapshot does not rewrite earlier observations. Existing production/full `--audit-level=high` gates remain; no ignore expansion or unrelated dependency upgrade |
+| **Latest candidate scan** | **2026-11-08**, rc.13; advisory-db `309392b18f6b17022f82c701f300433126901068`, 1,422 advisories; 699 dependencies, 0 vulnerabilities / 10 existing warnings, exit 0 |
+| **2026-11-03 scan record** | **2026-11-03** (after refreshing advisory-db, `cargo audit --no-fetch --json` checked the same snapshot: **1,402** advisories; final scan **699** dependency entries, 0 vulnerabilities / 10 warnings, exit code **0**. Add direct edges to already locked `same-file 1.0.6` and the official `tauri-plugin-single-instance 2.4.5`; update `async-executor 1.14.0 → 1.14.1`. Preserve other existing package versions, dependency edges and ignores) |
+| **Current npm scan** | Production **0**; full graph **3 low / 22 moderate / 0 high / 0 critical**. These are this scan's point-in-time results. Existing production/full `--audit-level=high` gates remain; no ignore expansion or unrelated dependency upgrade |
 | **Scan path** | Workspace root `Cargo.lock` |
 | **Vulnerability-level count** | **0** (`cargo audit --json` exit code **0**) |
 | **Warning-level count** | **10 reported / 11 matched** (`glib`, five `unic-*`, `zbus_names`/`zvariant`/`zvariant_derive`, and `unsafe-libyaml`, all *unmaintained*/*unsound*; `proc-macro-error` RUSTSEC-2024-0370 remains suppressed by the [`.cargo/audit.toml`](../../.cargo/audit.toml) allowlist — see "Warning-level tracking" below) |

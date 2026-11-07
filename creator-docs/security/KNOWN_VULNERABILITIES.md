@@ -9,13 +9,14 @@
 
 ## 当前状态
 
-rc.8 准备时重新执行 `cargo audit --json`：仍为 699 个依赖、0 个漏洞、10 项既有警告，退出 0；本次锁文件只同步桌面 crate 的候选版本，没有进一步调整依赖或忽略项。
+2026-11-08 为 rc.13 重新执行 `cargo audit --json`：699 个依赖、0 个漏洞、10 项既有警告，退出 0；刷新后的公告库为 1422 条。本次锁文件只同步桌面 crate 的候选版本，没有调整依赖或忽略项。npm 生产与完整依赖图的 high 门禁均退出 0，完整图的低/中等级结果为当前扫描快照，不归因于本轮升级。
 
 | 项 | 值 |
 |----|-----|
 | **cargo-audit 版本** | **0.22.2**（建议固定该主版本以便报告可比） |
-| **最近扫描日期** | **2026-11-03**（本地刷新 advisory-db 后以 `cargo audit --no-fetch --json` 核同一快照，共 **1402** 条；最终扫描 **699** 个依赖条目；漏洞级 **0**、警告级 **10**；退出码 **0**。增加已锁定的 `same-file 1.0.6` 直接依赖与官方 `tauri-plugin-single-instance 2.4.5`；`async-executor 1.14.0 → 1.14.1`，其余既有包版本、依赖边与忽略项保留） |
-| **本轮 npm 扫描** | 生产依赖 **0**；完整依赖图 **3 low / 42 moderate / 0 high / 0 critical**。该新公告快照不改写旧扫描结果；现行 production/full `--audit-level=high` 标准保持，未扩 ignore 或升级无关依赖 |
+| **最新候选扫描** | **2026-11-08**，rc.13；advisory-db `309392b18f6b17022f82c701f300433126901068`、1422 条公告；699 个依赖，0 漏洞 / 10 既有警告，退出 0 |
+| **2026-11-03 扫描记录** | **2026-11-03**（本地刷新 advisory-db 后以 `cargo audit --no-fetch --json` 核同一快照，共 **1402** 条；最终扫描 **699** 个依赖条目；漏洞级 **0**、警告级 **10**；退出码 **0**。增加已锁定的 `same-file 1.0.6` 直接依赖与官方 `tauri-plugin-single-instance 2.4.5`；`async-executor 1.14.0 → 1.14.1`，其余既有包版本、依赖边与忽略项保留） |
+| **本轮 npm 扫描** | 生产依赖 **0**；完整依赖图 **3 low / 22 moderate / 0 high / 0 critical**。这是本轮时点结果；现行 production/full `--audit-level=high` 标准保持，未扩 ignore 或升级无关依赖 |
 | **扫描路径** | 工作区根目录 `Cargo.lock` |
 | **漏洞级命中数** | **0**（`cargo audit --json` 退出码 **0**） |
 | **警告级命中数** | **报出 10 / 实际命中 11**（`glib`、5 个 `unic-*`、`zbus_names`/`zvariant`/`zvariant_derive`、`unsafe-libyaml`，均为 *unmaintained*/*unsound*；`proc-macro-error` RUSTSEC-2024-0370 仍由 [`.cargo/audit.toml`](../../.cargo/audit.toml) allowlist 抑制，见下「警告级跟踪」） |

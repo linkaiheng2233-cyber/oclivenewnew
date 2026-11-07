@@ -4,7 +4,7 @@
 
 [中文](../../creator-docs/getting-started/PROJECT_CURRENT_STATUS.md)
 
-**Snapshot date**: 2026-11-07. Update when versions or delivery status change; editing this page does not create new runtime verification.
+**Snapshot date**: 2026-11-08. Update when versions or delivery status change; editing this page does not create new runtime verification.
 
 ---
 
@@ -12,8 +12,8 @@
 
 | Item | Value |
 |------|--------|
-| Desktop app semver | **0.6.0-rc.12** ([package.json](../../package.json), [Tauri config](../../distros/desktop-tauri/tauri.conf.json), [desktop manifest](../../distros/desktop-tauri/Cargo.toml) agree, for internal testing) |
-| Windows MSI numeric version | **0.6.0.12**, mapped to the desktop candidate independently of CLI/kernel versions |
+| Desktop app semver | **0.6.0-rc.13** ([package.json](../../package.json), [Tauri config](../../distros/desktop-tauri/tauri.conf.json), [desktop manifest](../../distros/desktop-tauri/Cargo.toml) agree, for internal testing) |
+| Windows MSI numeric version | **0.6.0.13**, mapped to the desktop candidate independently of CLI/kernel versions |
 | CLI / runtime / validation | **0.1.0 / 0.2.0 / 0.1.0**; [CLI](../../kernel/crates/oclive-cli/Cargo.toml), [runtime](../../kernel/crates/oclive_kernel_runtime/Cargo.toml), [validation](../../kernel/crates/oclive_validation/Cargo.toml) manifests |
 | Default HTTP API (`--api`) | `http://127.0.0.1:8420` (`GET /health` is public for readiness; all other routes require `OCLIVE_API_TOKEN` by default) |
 | User-visible change log | **[CHANGELOG.en.md](../../CHANGELOG.en.md)** (English) · **[CHANGELOG.md](../../CHANGELOG.md)** (Chinese; keep both in sync for each entry) |
@@ -21,6 +21,8 @@
 ---
 
 ## What this repo (`oclivenewnew`) delivers
+
+- **2026-11-08 rc.13 internal candidate preparation.** Includes repair commit `3cb26085` for restored-history continuation and role-library background reads. The receiver has checked the source handoff; the repaired native installer is pending delivery. Desktop `0.6.0-rc.13` maps to MSI `0.6.0.13`. The candidate manifest owns the actual frozen commit, installers and kernel identities. Independent-machine restart continuation and independent-account uninstall U2 remain pending.
 
 - **2026-11-07 rc.12 report and source follow-up.** The report records 8 passes, 1 failure and 1 untested case. Ordinary double-click uninstall from the original path, explicit-memory first replies and missing-database protection passed; resuming a recent conversation after restoring history failed. Independent-account uninstall U2 remains untested. Follow-up frontend fixes address history scene selection and role-library startup reads; see [CHANGELOG](../../CHANGELOG.en.md). The next candidate must retest restored-history continuation, with original-package results and new-source evidence recorded separately.
 
