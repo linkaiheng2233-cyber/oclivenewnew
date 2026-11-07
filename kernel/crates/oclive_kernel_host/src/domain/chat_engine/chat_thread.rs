@@ -39,8 +39,10 @@ pub(crate) fn storage_id(state_namespace: &str, thread: Option<&str>) -> String 
 
 #[cfg(test)]
 mod tests {
-    use crate::domain::chat_engine::{process_message, process_message_stream};
+    use crate::domain::chat_engine::{cancel_message, process_message, process_message_stream};
     use crate::domain::host_profile::load_host_profile_file;
+    use crate::error::AppError;
+    use crate::models::dto::CancelChatRequest;
     use crate::state::AppState;
     use crate::state::AppStateBuilder;
     use oclive_kernel_contracts::LlmClient;
@@ -92,35 +94,124 @@ mod tests {
             .await
             .unwrap();
         let teaching_thread = uuid::Uuid::new_v4().to_string();
-        for message in [
-            "请记住，我的项目代号是银湾9246",
-            "请记住，我常喝热的无糖玄米茶",
-        ] {
-            process_message(
-                &state,
-                &SendMessageRequest {
-                    role_id: "mumu".into(),
-                    user_message: message.into(),
-                    scene_id: Some("home".into()),
-                    chat_thread_id: Some(teaching_thread.clone()),
-                    client_request_id: Some(uuid::Uuid::new_v4().to_string()),
-                    ..Default::default()
-                },
-            )
+        let teaching_request = |message: &str| SendMessageRequest {
+            role_id: "mumu".into(),
+            user_message: message.into(),
+            scene_id: Some("home".into()),
+            chat_thread_id: Some(teaching_thread.clone()),
+            client_request_id: Some(uuid::Uuid::new_v4().to_string()),
+            ..Default::default()
+        };
+        *probe.reply.lock() = Some("你记住了，我的项目代号是银湾9246。".into());
+        let project = teaching_request("请记住，我的项目代号是银湾9246");
+        let project_reply = process_message(&state, &project).await.unwrap();
+        assert_eq!(project_reply.reply, "我记住了，你的项目代号是银湾9246。");
+        assert!(!project_reply.reply_is_fallback);
+        let repeated = process_message(&state, &project).await.unwrap();
+        assert_eq!(repeated.reply, project_reply.reply);
+        assert_eq!(
+            repeated.assistant_message_id,
+            project_reply.assistant_message_id
+        );
+
+        let drink = teaching_request("请记住，我常喝热的无糖玄米茶");
+        let teaching_tokens = Arc::new(Mutex::new(String::new()));
+        let captured = Arc::clone(&teaching_tokens);
+        let drink_reply = process_message_stream(
+            &state,
+            &drink,
+            Arc::new(move |token| captured.lock().push_str(token)),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            drink_reply.reply,
+            "我记住了，你常喝的饮品是热的无糖玄米茶。"
+        );
+        assert!(teaching_tokens.lock().is_empty());
+
+        let failed = teaching_request("请记住，我的实验编号是紫杉723");
+        sqlx::query(
+            "CREATE TRIGGER reject_fixture_memory BEFORE INSERT ON long_term_memory
+             WHEN NEW.content = '用户曾表达：我的实验编号是紫杉723'
+             BEGIN SELECT RAISE(ABORT, 'fixture rejected memory'); END",
+        )
+        .execute(&state.db_manager.pool)
+        .await
+        .unwrap();
+        let captured = Arc::clone(&teaching_tokens);
+        let err = process_message_stream(
+            &state,
+            &failed,
+            Arc::new(move |token| captured.lock().push_str(token)),
+        )
+        .await
+        .unwrap_err();
+        assert!(matches!(err, AppError::ChatRequestUnconfirmed));
+        let mut direct = teaching_request(&failed.user_message);
+        direct.client_request_id = None;
+        let direct_error = process_message(&state, &direct).await.unwrap_err();
+        assert_eq!(direct_error.code(), "TXN_MEMORY_MERGE_FAILED");
+        assert!(direct_error.to_string().contains("fixture rejected memory"));
+        assert!(teaching_tokens.lock().is_empty());
+        let transcript = state
+            .conversation_store
+            .fetch_messages(&storage_id("mumu", Some(&teaching_thread)), 10, 0)
             .await
             .unwrap();
-        }
+        assert_eq!(transcript.len(), 4);
+        assert!(transcript
+            .iter()
+            .all(|message| !message.content.contains("紫杉723")));
+        let saved_failed_turn: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM short_term_memory WHERE user_input = ?")
+                .bind(&failed.user_message)
+                .fetch_one(&state.db_manager.pool)
+                .await
+                .unwrap();
+        assert_eq!(saved_failed_turn, 0);
+
+        let stopped = teaching_request("请记住，我的实验编号是丹松720");
+        assert!(cancel_message(
+            &state,
+            &CancelChatRequest {
+                role_id: stopped.role_id.clone(),
+                session_id: stopped.session_id.clone(),
+                chat_thread_id: stopped.chat_thread_id.clone(),
+                client_request_id: stopped.client_request_id.clone().unwrap(),
+            },
+        )
+        .unwrap());
+        let captured = Arc::clone(&teaching_tokens);
+        let stopped_reply = process_message_stream(
+            &state,
+            &stopped,
+            Arc::new(move |token| captured.lock().push_str(token)),
+        )
+        .await
+        .unwrap();
+        assert!(stopped_reply.reply_stopped);
+        assert!(stopped_reply.reply.is_empty());
+        assert!(teaching_tokens.lock().is_empty());
+
         let saved = state
             .db_manager
             .load_memories_for_context("mumu", 10, false)
             .await
             .unwrap();
-        for value in ["银湾9246", "热的无糖玄米茶"] {
-            assert!(
-                saved.iter().any(|memory| memory.content.contains(value)),
-                "{value}"
+        for line in [
+            "用户曾表达：我的项目代号是银湾9246",
+            "用户曾表达：我常喝热的无糖玄米茶",
+        ] {
+            assert_eq!(
+                saved.iter().filter(|memory| memory.content == line).count(),
+                1,
+                "{line}"
             );
         }
+        assert!(saved.iter().all(
+            |memory| !memory.content.contains("紫杉723") && !memory.content.contains("丹松720")
+        ));
         drop(state);
 
         let state = AppStateBuilder::in_memory_test(probe.clone(), &roles, None)

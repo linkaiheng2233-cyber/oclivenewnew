@@ -20,7 +20,7 @@ use oclive_kernel_types::PromptExtraSection;
 
 use super::super::super::turn_context::TurnContext;
 use super::super::super::turn_error::TurnResult;
-use super::super::recall::UserFactRecall;
+use super::super::recall::{UserFactRecall, UserFactTeaching};
 use super::super::{
     build_complex_emotion_turn_input, compute_turn_favor, latest_recent_turn_pair,
     skipped_complex_emotion, worldview_snippet_from_chunks, MiddleOutput, PreLlmOutput, STAGES,
@@ -201,8 +201,14 @@ pub(crate) async fn run_middle(
         .take(memory_cap)
         .cloned()
         .collect();
-    let user_fact_recall = if state.host_profile.distro_id == "desktop" && req.adult.is_none() {
+    let verify_user_facts = state.host_profile.distro_id == "desktop" && req.adult.is_none();
+    let user_fact_recall = if verify_user_facts {
         UserFactRecall::from_memories(user_message, &pre.memory.relevant, &pre.memory.recent_turns)
+    } else {
+        None
+    };
+    let user_fact_teaching = if verify_user_facts && ctx.persists_user_state() {
+        UserFactTeaching::from_request(user_message)
     } else {
         None
     };
@@ -501,6 +507,7 @@ pub(crate) async fn run_middle(
         personality,
         prompt,
         user_fact_recall,
+        user_fact_teaching,
         favor_delta,
         relation_after,
         prompt_stable_hash,

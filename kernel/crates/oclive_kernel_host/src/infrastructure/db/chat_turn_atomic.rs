@@ -7,8 +7,8 @@
 
 #![allow(clippy::too_many_arguments)]
 
-use super::memory_merge::MergeOutcome;
-use super::{log_txn_finish, merge_in_tx_scoped, ChatTurnTxInput, DbManager};
+use super::memory_merge::{merge_in_tx_with_match, MergeOutcome};
+use super::{log_txn_finish, ChatTurnTxInput, DbManager};
 use crate::error::{AppError, Result};
 use crate::models::PersonalityVector;
 use chrono::Utc;
@@ -170,7 +170,7 @@ async fn record_memory_and_event(
     memory_scope: &str,
     memory_importance: f64,
     memory_fifo_limit: i32,
-    memory_similarity_threshold: f64,
+    memory_similarity_threshold: Option<f64>,
     event: &crate::models::Event,
     scene_id: &str,
     now: &str,
@@ -183,7 +183,7 @@ async fn record_memory_and_event(
         tracing::info!(role_id = role_id, reason = "low_value", "tx memory skipped");
         false
     } else {
-        let merge_outcome = merge_in_tx_scoped(
+        let merge_outcome = merge_in_tx_with_match(
             tx,
             role_id,
             scene_id,
@@ -400,7 +400,18 @@ async fn commit_chat_turn(
     Ok(favor_current)
 }
 
-pub async fn apply_chat_turn_atomic(db: &DbManager, input: ChatTurnTxInput<'_>) -> Result<f64> {
+pub(super) async fn apply_chat_turn_atomic(
+    db: &DbManager,
+    input: ChatTurnTxInput<'_>,
+    confirm_memory: bool,
+) -> Result<f64> {
+    if confirm_memory && (input.memory_importance <= 0.0 || input.memory_content.trim().is_empty())
+    {
+        return Err(AppError::TransactionError {
+            code: "TXN_MEMORY_MERGE_FAILED",
+            message: "The memory policy did not allow the requested write".into(),
+        });
+    }
     let role_id = input.role_id;
     let started = Instant::now();
     let mut tx = db
@@ -441,13 +452,36 @@ pub async fn apply_chat_turn_atomic(db: &DbManager, input: ChatTurnTxInput<'_>) 
         input.memory_scope,
         input.memory_importance,
         input.memory_fifo_limit,
-        input.memory_similarity_threshold,
+        (!confirm_memory).then_some(input.memory_similarity_threshold),
         input.event,
         input.scene_id,
         &now,
         &started,
     )
     .await?;
+    if confirm_memory {
+        let retained: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1 FROM long_term_memory
+                WHERE role_id = ? AND content_scope = ? AND content = ?
+            )",
+        )
+        .bind(role_id)
+        .bind(input.memory_scope)
+        .bind(input.memory_content)
+        .fetch_one(tx.as_mut())
+        .await
+        .map_err(|e| AppError::TransactionError {
+            code: "TXN_MEMORY_MERGE_FAILED",
+            message: e.to_string(),
+        })?;
+        if !retained {
+            return Err(AppError::TransactionError {
+                code: "TXN_MEMORY_MERGE_FAILED",
+                message: "The requested memory was not retained by the transaction".into(),
+            });
+        }
+    }
     let final_short_term_count = record_short_term(
         db,
         &mut tx,

@@ -162,30 +162,36 @@ pub(crate) async fn persist_atomic_movement_portrait(
             },
         ))
     };
-    let atomic_fut = STAGES.stage(
-        ChatStage::ApplyChatTurnAtomic,
-        turn_persistence.apply_chat_turn_atomic(ChatTurnAtomicInput {
-            role_id: srid,
-            personality: &middle.personality,
-            current_emotion: policy.bot_emotion_str.as_str(),
-            relation_state: middle.relation_after.as_str(),
-            user_relation_key: pre.relation.user_relation_key.as_str(),
-            favor_delta: middle.favor_delta,
-            memory_content: &policy.memory_line,
-            memory_scope,
-            memory_importance: if user_message.is_empty() {
-                0.0
-            } else {
-                policy.memory_importance
-            },
-            memory_fifo_limit: turn_policies.memory_fifo_limit,
-            memory_similarity_threshold: role.pack_memory_config.similarity_threshold,
-            event: &policy.event,
-            user_message,
-            bot_reply: reply,
-            scene_id,
-        }),
-    );
+    let input = ChatTurnAtomicInput {
+        role_id: srid,
+        personality: &middle.personality,
+        current_emotion: policy.bot_emotion_str.as_str(),
+        relation_state: middle.relation_after.as_str(),
+        user_relation_key: pre.relation.user_relation_key.as_str(),
+        favor_delta: middle.favor_delta,
+        memory_content: &policy.memory_line,
+        memory_scope,
+        memory_importance: if user_message.is_empty() {
+            0.0
+        } else {
+            policy.memory_importance
+        },
+        memory_fifo_limit: turn_policies.memory_fifo_limit,
+        memory_similarity_threshold: role.pack_memory_config.similarity_threshold,
+        event: &policy.event,
+        user_message,
+        bot_reply: reply,
+        scene_id,
+    };
+    let atomic_fut = STAGES.stage(ChatStage::ApplyChatTurnAtomic, async {
+        if middle.user_fact_teaching.is_some() {
+            turn_persistence
+                .apply_chat_turn_atomic_confirming_memory(input)
+                .await
+        } else {
+            turn_persistence.apply_chat_turn_atomic(input).await
+        }
+    });
     if let Some(portrait_fut) = portrait_fut {
         let (favor_current, movement, portrait_res) =
             tokio::join!(atomic_fut, movement_fut, portrait_fut);
@@ -604,6 +610,7 @@ mod persist_non_profile_tests {
             personality,
             prompt: String::new(),
             user_fact_recall: None,
+            user_fact_teaching: None,
             favor_delta: 0.0,
             relation_after: RelationState::Stranger,
             prompt_stable_hash: None,

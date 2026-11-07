@@ -16,7 +16,7 @@ use super::super::relation_snapshot::load_relation_snapshot;
 use super::super::staged::StageRunner;
 use super::super::turn_context::TurnContext;
 use super::super::turn_error::TurnResult;
-use super::recall::UserFactRecall;
+use super::recall::{UserFactRecall, UserFactTeaching};
 use crate::domain::chat_engine::chat_stage::ChatStage;
 
 pub(crate) const STAGES: StageRunner = StageRunner;
@@ -113,6 +113,7 @@ pub(crate) struct MiddleOutput {
     pub personality: PersonalityVector,
     pub prompt: String,
     pub(super) user_fact_recall: Option<UserFactRecall>,
+    pub(super) user_fact_teaching: Option<UserFactTeaching>,
     pub favor_delta: f64,
     pub relation_after: RelationState,
     pub prompt_stable_hash: Option<u64>,

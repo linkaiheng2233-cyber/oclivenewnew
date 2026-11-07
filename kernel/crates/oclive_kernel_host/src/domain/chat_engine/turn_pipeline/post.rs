@@ -523,12 +523,27 @@ fn rejected_reply_fallback(user_message: &str) -> String {
     }
 }
 
+fn teaching_confirmation_draft(middle: &MiddleOutput) -> Option<MainLlmOutput> {
+    let teaching = middle.user_fact_teaching.as_ref()?;
+    // The turn transaction must confirm the exact memory before this draft is delivered.
+    Some(MainLlmOutput {
+        reply: teaching.confirmation(),
+        main_llm_fallback: false,
+        llm_fallback_reason: None,
+        main_llm_ms: 0,
+        llm_prompt_eval_ms: None,
+    })
+}
+
 pub(crate) async fn run_main_llm(
     ctx: &TurnContext<'_>,
     path_label: &str,
     pre: &PreLlmOutput,
     middle: &MiddleOutput,
 ) -> TurnResult<MainLlmOutput> {
+    if let Some(draft) = teaching_confirmation_draft(middle) {
+        return Ok(draft);
+    }
     let role = ctx.role;
     let user_message = ctx.req.user_message.as_str();
     let pl = &ctx.pl;
@@ -765,6 +780,10 @@ pub(crate) async fn run_main_llm_stream(
     middle: &MiddleOutput,
     on_token: oclive_kernel_contracts::LlmTokenSink,
 ) -> TurnResult<MainLlmOutput> {
+    // Explicit teaching has no provisional tokens. Its committed reply arrives with done.
+    if let Some(draft) = teaching_confirmation_draft(middle) {
+        return Ok(draft);
+    }
     let role = ctx.role;
     let user_message = ctx.req.user_message.as_str();
     let pl = &ctx.pl;

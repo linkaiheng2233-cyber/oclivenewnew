@@ -1,6 +1,6 @@
 //! Chat turn atomic DB persistence port (decouples domain from `DbManager`).
 
-use crate::error::Result;
+use crate::error::{AppError, Result};
 use crate::models::{Event, PersonalityVector};
 use async_trait::async_trait;
 
@@ -31,4 +31,19 @@ pub trait ChatTurnPersistencePort: Send + Sync {
     ///
     /// Database or validation failures.
     async fn apply_chat_turn_atomic(&self, input: ChatTurnAtomicInput<'_>) -> Result<f64>;
+
+    /// Persist the turn and confirm that its exact memory is retained after commit.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the adapter cannot verify the exact write, or if persistence fails.
+    async fn apply_chat_turn_atomic_confirming_memory(
+        &self,
+        _input: ChatTurnAtomicInput<'_>,
+    ) -> Result<f64> {
+        Err(AppError::TransactionError {
+            code: "TXN_MEMORY_MERGE_FAILED",
+            message: "The turn store cannot confirm an exact memory write".into(),
+        })
+    }
 }

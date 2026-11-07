@@ -244,7 +244,14 @@ impl DbManager {
     }
 
     pub async fn apply_chat_turn_atomic(&self, input: ChatTurnTxInput<'_>) -> Result<f64> {
-        chat_turn_atomic::apply_chat_turn_atomic(self, input).await
+        chat_turn_atomic::apply_chat_turn_atomic(self, input, false).await
+    }
+
+    pub(crate) async fn apply_chat_turn_atomic_confirming_memory(
+        &self,
+        input: ChatTurnTxInput<'_>,
+    ) -> Result<f64> {
+        chat_turn_atomic::apply_chat_turn_atomic(self, input, true).await
     }
 
     pub async fn role_runtime_exists(&self, role_id: &str) -> Result<bool> {

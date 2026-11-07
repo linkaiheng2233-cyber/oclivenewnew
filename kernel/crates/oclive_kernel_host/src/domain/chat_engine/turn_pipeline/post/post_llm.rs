@@ -152,7 +152,11 @@ async fn analyze_bot_emotion_and_policy(
         event: &event,
         event_confidence: middle.ai_event_confidence,
     };
-    let memory_line = policies.memory.build_memory_entry(&policy_ctx);
+    let memory_line = if let Some(teaching) = &middle.user_fact_teaching {
+        teaching.memory_line().to_owned()
+    } else {
+        policies.memory.build_memory_entry(&policy_ctx)
+    };
     let memory_importance = if policies.memory.should_persist(&policy_ctx) {
         policies.memory.importance(&policy_ctx)
     } else {

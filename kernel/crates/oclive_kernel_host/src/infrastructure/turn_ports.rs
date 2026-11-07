@@ -23,30 +23,43 @@ impl DbChatTurnPersistencePort {
     }
 }
 
+impl<'a> From<ChatTurnAtomicInput<'a>> for ChatTurnTxInput<'a> {
+    fn from(input: ChatTurnAtomicInput<'a>) -> Self {
+        Self {
+            role_id: input.role_id,
+            personality: input.personality,
+            current_emotion: input.current_emotion,
+            relation_state: input.relation_state,
+            user_relation_key: input.user_relation_key,
+            favor_delta: input.favor_delta,
+            memory_content: input.memory_content,
+            memory_scope: input.memory_scope,
+            memory_importance: input.memory_importance,
+            memory_fifo_limit: input.memory_fifo_limit,
+            memory_similarity_threshold: input.memory_similarity_threshold,
+            event: input.event,
+            user_message: input.user_message,
+            bot_reply: input.bot_reply,
+            scene_id: input.scene_id,
+        }
+    }
+}
+
 #[async_trait]
 impl ChatTurnPersistencePort for DbChatTurnPersistencePort {
     async fn apply_chat_turn_atomic(
         &self,
         input: ChatTurnAtomicInput<'_>,
     ) -> crate::error::Result<f64> {
+        self.db.apply_chat_turn_atomic(input.into()).await
+    }
+
+    async fn apply_chat_turn_atomic_confirming_memory(
+        &self,
+        input: ChatTurnAtomicInput<'_>,
+    ) -> crate::error::Result<f64> {
         self.db
-            .apply_chat_turn_atomic(ChatTurnTxInput {
-                role_id: input.role_id,
-                personality: input.personality,
-                current_emotion: input.current_emotion,
-                relation_state: input.relation_state,
-                user_relation_key: input.user_relation_key,
-                favor_delta: input.favor_delta,
-                memory_content: input.memory_content,
-                memory_scope: input.memory_scope,
-                memory_importance: input.memory_importance,
-                memory_fifo_limit: input.memory_fifo_limit,
-                memory_similarity_threshold: input.memory_similarity_threshold,
-                event: input.event,
-                user_message: input.user_message,
-                bot_reply: input.bot_reply,
-                scene_id: input.scene_id,
-            })
+            .apply_chat_turn_atomic_confirming_memory(input.into())
             .await
     }
 }

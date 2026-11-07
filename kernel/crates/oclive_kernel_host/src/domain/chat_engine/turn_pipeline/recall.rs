@@ -16,6 +16,11 @@ pub(super) struct UserFactRecall {
     facts: Vec<Fact>,
 }
 
+pub(super) struct UserFactTeaching {
+    fact: Fact,
+    memory_line: String,
+}
+
 fn requested_fields(question: &str) -> Option<Vec<&str>> {
     let question = question.trim().trim_end_matches(['？', '?']).trim_end();
     let question = question
@@ -81,16 +86,20 @@ fn user_statement(memory: &Memory) -> Option<String> {
         .map(|text| text.trim().to_owned())
 }
 
-fn statement_fact(statement: &str) -> Option<(&str, &str)> {
-    let mut text = statement.trim().trim_end_matches('。').trim_end();
-    if let Some(rest) = ["请记住", "请你记住", "帮我记住", "记住"]
+fn explicit_memory_statement(text: &str) -> Option<&str> {
+    ["请记住", "请你记住", "帮我记住", "记住"]
         .iter()
         .find_map(|prefix| text.strip_prefix(prefix))
-    {
-        text = rest.trim_start_matches(|c: char| {
-            c.is_whitespace() || matches!(c, '，' | ',' | '：' | ':')
-        });
-    }
+        .map(|rest| {
+            rest.trim_start_matches(|c: char| {
+                c.is_whitespace() || matches!(c, '，' | ',' | '：' | ':')
+            })
+        })
+}
+
+fn statement_fact(statement: &str) -> Option<(&str, &str)> {
+    let text = statement.trim().trim_end_matches('。').trim_end();
+    let text = explicit_memory_statement(text).unwrap_or(text);
     let (field, value) = if let Some(rest) = text.strip_prefix("我的") {
         rest.split_once('是')?
     } else if let Some(rest) = text.strip_prefix("我叫") {
@@ -274,6 +283,33 @@ impl UserFactRecall {
             .collect::<Vec<_>>()
             .join("，");
         format!("你之前告诉过我，{facts}。")
+    }
+}
+
+impl UserFactTeaching {
+    pub(super) fn from_request(message: &str) -> Option<Self> {
+        let message = message.trim().trim_end_matches('。').trim_end();
+        let statement = explicit_memory_statement(message)?;
+        let (field, value) = statement_fact(statement)?;
+        Some(Self {
+            fact: Fact {
+                field: field.to_owned(),
+                value: value.to_owned(),
+            },
+            memory_line: format!("用户曾表达：{statement}"),
+        })
+    }
+
+    pub(super) fn memory_line(&self) -> &str {
+        &self.memory_line
+    }
+
+    pub(super) fn confirmation(&self) -> String {
+        format!(
+            "我记住了，{}是{}。",
+            self.fact.user_subject(),
+            self.fact.value
+        )
     }
 }
 

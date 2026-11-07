@@ -110,6 +110,7 @@ pub(crate) async fn run_middle(
         personality,
         prompt,
         user_fact_recall: None,
+        user_fact_teaching: None,
         favor_delta,
         relation_after,
         prompt_stable_hash: None,
