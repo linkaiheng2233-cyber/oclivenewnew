@@ -1,5 +1,12 @@
-# SQLx migration checksums are content-sensitive; keep LF in working tree on Windows.
-src-tauri/migrations/*.sql text eol=lf
+# Migration checksums cover exact bytes. New migrations use LF. Preserve the
+# historical CRLF groups shipped in Windows rc.12; 014-027 were shipped as LF.
+# Do not normalize existing migrations or let core.autocrlf change bundle bytes.
+kernel/crates/oclive_kernel_host/migrations/*.sql text eol=lf
+kernel/crates/oclive_kernel_host/migrations/00[1-9]_*.sql text eol=crlf
+kernel/crates/oclive_kernel_host/migrations/01[0-3]_*.sql text eol=crlf
+kernel/crates/oclive_kernel_host/migrations/02[89]_*.sql text eol=crlf
+kernel/crates/oclive_kernel_host/migrations/03[0-9]_*.sql text eol=crlf
+kernel/crates/oclive_kernel_host/migrations/040_*.sql text eol=crlf
 # CI shell scripts must stay LF — CRLF makes `set -o pipefail` fail on Linux runners.
 *.sh text eol=lf
 scripts/*.sh text eol=lf
