@@ -269,8 +269,15 @@ export interface ChatStorageCapabilities {
   supports_cleanup: boolean
 }
 
-export async function getChatStorageCapabilities(): Promise<ChatStorageCapabilities> {
-  return invokeWithFriendlyError<ChatStorageCapabilities>('get_chat_storage_capabilities', {})
+export async function getChatStorageCapabilities(
+  options: { startupProbe?: boolean, signal?: AbortSignal } = {},
+): Promise<ChatStorageCapabilities> {
+  return invokeWithFriendlyError<ChatStorageCapabilities>(
+    'get_chat_storage_capabilities',
+    {},
+    options.signal,
+    { ignoreOffline: options.startupProbe },
+  )
 }
 
 export async function getChatStorageRoot(): Promise<string> {

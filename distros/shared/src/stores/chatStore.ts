@@ -313,15 +313,18 @@ export const useChatStore = defineStore(
         if (this.messagesHydrated)
           return
         await this.runIdbMigrationIfNeeded()
+        this.messagesHydrated = true
+      },
+
+      async refreshStorageCapabilities(signal: AbortSignal) {
         try {
-          const caps = await getChatStorageCapabilities()
-          if (caps.default_max_messages_per_session > 0)
+          const caps = await getChatStorageCapabilities({ startupProbe: true, signal })
+          if (!signal.aborted && caps.default_max_messages_per_session > 0)
             this.messageCapPerSession = caps.default_max_messages_per_session
         }
         catch {
           // keep fallback cap
         }
-        this.messagesHydrated = true
       },
 
       async runIdbMigrationIfNeeded() {

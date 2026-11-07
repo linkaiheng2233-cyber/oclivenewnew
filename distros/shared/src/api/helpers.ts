@@ -260,7 +260,7 @@ export async function invokeWithFriendlyError<T>(
   command: string,
   payload: Record<string, unknown> = {},
   signal?: AbortSignal,
-  presentation: { errorSummary?: string, reportToGlobal?: boolean } = {},
+  presentation: { errorSummary?: string, reportToGlobal?: boolean, ignoreOffline?: boolean } = {},
 ): Promise<T> {
   try {
     return await invoke<T>(command, payload)
@@ -271,6 +271,8 @@ export async function invokeWithFriendlyError<T>(
     if (signal?.aborted)
       throw err
     const friendly = toFriendlyError(err)
+    if (presentation.ignoreOffline && friendly.code === 'KERNEL_OFFLINE')
+      throw new ApiInvokeError(friendly)
     const display = toErrorPresentation(new ApiInvokeError(friendly), presentation.errorSummary)
     recordDiagnostic({ level: 'error', source: command, code: friendly.code, ...display })
     // Friendly message may hide backend detail; see console for full raw when debugging

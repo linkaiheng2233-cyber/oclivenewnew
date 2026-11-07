@@ -140,6 +140,7 @@ export function useAppBootstrap(options: {
   refreshSplitLayout: () => void
   onPresetPickerRequired?: () => void
 }) {
+  const chatStore = useChatStore()
   const roleStore = useRoleStore()
   const pluginStore = usePluginStore()
   const debugStore = useDebugStore()
@@ -165,7 +166,6 @@ export function useAppBootstrap(options: {
       startVoiceExpansionWarmOnStartup(id => pluginStore.isPluginDisabled(id))
     await roleStore.refreshRoleInfo()
     hostEventBus.emitBuiltin('role:switched', { roleId: rid })
-    const chatStore = useChatStore()
     await chatStore.bootstrapChatForRole(rid)
     if (options.advancedFeaturesEnabled?.() !== false)
       await debugStore.loadDebugData()
@@ -178,7 +178,6 @@ export function useAppBootstrap(options: {
     try {
       if (options.deferRoleActivation)
         roleStore.currentRoleId = ''
-      const chatStore = useChatStore()
       await chatStore.hydrateFromStorage()
       chatStore.migrateAllLegacyMessageBuckets()
       await roleStore.loadRoles(!options.deferRoleActivation)
@@ -241,6 +240,14 @@ export function useAppBootstrap(options: {
     if (enabled)
       void runPendingProtocolInstallsFromQueue()
   })
+
+  watch(() => chatStore.messagesHydrated && kernelConnection.alreadyConnected, (ready, _, onCleanup) => {
+    if (!ready)
+      return
+    const controller = new AbortController()
+    onCleanup(() => controller.abort())
+    void chatStore.refreshStorageCapabilities(controller.signal)
+  }, { immediate: true })
 
   onMounted(() => {
     void bindAffectMetricsListener()
