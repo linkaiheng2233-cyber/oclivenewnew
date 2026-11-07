@@ -37,10 +37,6 @@ ManifestDPIAwareness PerMonitorV2
 ${StrCase}
 ${StrLoc}
 
-{{#if installer_hooks}}
-!include "{{installer_hooks}}"
-{{/if}}
-
 !define WEBVIEW2APPGUID "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 
 !define MANUFACTURER "{{manufacturer}}"
@@ -81,6 +77,10 @@ Var UpdateMode
 Var NoShortcutMode
 Var WixMode
 Var OldMainBinaryName
+
+{{#if installer_hooks}}
+!include "{{installer_hooks}}"
+{{/if}}
 
 Name "${PRODUCTNAME}"
 BrandingText "${COPYRIGHT}"
@@ -877,14 +877,16 @@ Section Uninstall
   ; and if not updating
   ${If} $DeleteAppDataCheckboxState = 1
   ${AndIf} $UpdateMode <> 1
-    ; Clear the install location $INSTDIR from registry
-    DeleteRegKey SHCTX "${MANUPRODUCTKEY}"
-    DeleteRegKey /ifempty SHCTX "${MANUKEY}"
+    !if "${INSTALLMODE}" != "currentUser"
+      ; Clear the install location $INSTDIR from registry
+      DeleteRegKey SHCTX "${MANUPRODUCTKEY}"
+      DeleteRegKey /ifempty SHCTX "${MANUKEY}"
 
-    ; Clear the install language from registry
-    DeleteRegValue HKCU "${MANUPRODUCTKEY}" "Installer Language"
-    DeleteRegKey /ifempty HKCU "${MANUPRODUCTKEY}"
-    DeleteRegKey /ifempty HKCU "${MANUKEY}"
+      ; Clear the install language from registry
+      DeleteRegValue HKCU "${MANUPRODUCTKEY}" "Installer Language"
+      DeleteRegKey /ifempty HKCU "${MANUPRODUCTKEY}"
+      DeleteRegKey /ifempty HKCU "${MANUKEY}"
+    !endif
 
     SetShellVarContext current
     RmDir /r "$APPDATA\${BUNDLEID}"
@@ -893,6 +895,19 @@ Section Uninstall
 
   !ifmacrodef NSIS_HOOK_POSTUNINSTALL
     !insertmacro NSIS_HOOK_POSTUNINSTALL
+  !endif
+
+  !if "${INSTALLMODE}" == "currentUser"
+    ${If} $DeleteAppDataCheckboxState = 1
+    ${AndIf} $UpdateMode <> 1
+      ; Keep the recorded path available while the original uninstaller may
+      ; still need to be retried after its Installed apps entry was removed.
+      ReadRegStr $0 HKCU "${MANUPRODUCTKEY}" ""
+      ${If} $0 == "$INSTDIR"
+        DeleteRegKey HKCU "${MANUPRODUCTKEY}"
+        DeleteRegKey /ifempty HKCU "${MANUKEY}"
+      ${EndIf}
+    ${EndIf}
   !endif
 
   ; Auto close if passive mode or updating
