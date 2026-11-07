@@ -10,6 +10,12 @@ export interface SessionMeta {
   last_message_snippet: string
 }
 
+/** Optional background reads share connection status; explicit user actions keep diagnostics. */
+export interface ChatStorageReadOptions {
+  startupProbe?: boolean
+  signal?: AbortSignal
+}
+
 export interface StoredMessage {
   id: string
   session_id: string
@@ -99,13 +105,14 @@ export async function listChatSessions(
   sceneId: string,
   limit = 50,
   offset = 0,
+  options: ChatStorageReadOptions = {},
 ): Promise<SessionMeta[]> {
   return invokeWithFriendlyError<SessionMeta[]>('list_chat_sessions', {
     roleId,
     sceneId,
     limit,
     offset,
-  })
+  }, options.signal, { ignoreOffline: options.startupProbe })
 }
 
 export async function fetchChatMessages(
@@ -129,8 +136,8 @@ export async function migrateIndexeddbToBackend(
   )
 }
 
-export async function getChatStorageStats(): Promise<RoleStorageStat[]> {
-  return invokeWithFriendlyError<RoleStorageStat[]>('get_chat_storage_stats', {})
+export async function getChatStorageStats(options: ChatStorageReadOptions = {}): Promise<RoleStorageStat[]> {
+  return invokeWithFriendlyError<RoleStorageStat[]>('get_chat_storage_stats', {}, options.signal, { ignoreOffline: options.startupProbe })
 }
 
 export async function deleteRoleChats(roleId: string): Promise<DeleteChatsResult> {
@@ -270,7 +277,7 @@ export interface ChatStorageCapabilities {
 }
 
 export async function getChatStorageCapabilities(
-  options: { startupProbe?: boolean, signal?: AbortSignal } = {},
+  options: ChatStorageReadOptions = {},
 ): Promise<ChatStorageCapabilities> {
   return invokeWithFriendlyError<ChatStorageCapabilities>(
     'get_chat_storage_capabilities',

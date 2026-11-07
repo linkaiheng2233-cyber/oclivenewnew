@@ -4,6 +4,7 @@
 import type { SessionMeta, StoredMessage } from '../distros/shared/src/api/chatStorage'
 
 const conversations = new Map<string, { meta: SessionMeta, messages: StoredMessage[] }>()
+let restoredHistorySeeded = false
 export const stoppedRequestIds = new Set<string>()
 const savedModelSettings = new Map<string, ReturnType<typeof llmUserSettings>>()
 export interface MockRole { id: string, name: string, version: string, author: string }
@@ -34,7 +35,8 @@ const defaultPackUi = {
 }
 
 function roleInfo(roleId: string) {
-  const row = mockRoles.find(r => r.id === roleId) ?? mockRoles[0]!
+  const restored = roleId === 'mumu' && restoredHistoryEnabled()
+  const row = restored ? { id: 'mumu', name: 'Mumu', version: '1.0.0', author: 'E2E' } : mockRoles.find(r => r.id === roleId) ?? mockRoles[0]!
   return {
     role_id: row.id,
     role_name: row.name,
@@ -44,9 +46,9 @@ function roleInfo(roleId: string) {
     current_favorability: 50,
     current_emotion: 'neutral',
     personality_vector: [],
-    scenes: ['default'],
+    scenes: restored ? ['company', 'home', 'school'] : ['default'],
     scene_labels: [{ id: 'default', label: 'Default' }],
-    current_scene: 'default',
+    current_scene: restored ? null : 'default',
     user_presence_scene: null,
     virtual_time_ms: 0,
     user_relations: [
@@ -68,7 +70,7 @@ function roleInfo(roleId: string) {
     remote_life_enabled: false,
     remote_life_pack_default: null,
     interaction_mode: 'immersive',
-    interaction_mode_pack_default: null,
+    interaction_mode_pack_default: restored ? 'pure_chat' : null,
     current_life: null,
     plugin_backends: defaultPluginBackends,
     plugin_backends_session_override: null,
@@ -205,7 +207,32 @@ const emptyPluginState = {
   disabled_slot_contributions: {},
 }
 
+function restoredHistoryEnabled(): boolean {
+  return typeof localStorage !== 'undefined' && localStorage.getItem('oclive.e2e.restoredHistory') === '1'
+}
+
+/** Matches rc.12's synthetic restored DB: UUID transcript in home, no runtime scene. */
+function seedRestoredHistory(): void {
+  if (restoredHistorySeeded || !restoredHistoryEnabled())
+    return
+  restoredHistorySeeded = true
+  const id = 'c615347a-5a7c-44b5-8c49-77820ac77d2d:chat:mumu'
+  const at = '2026-11-05T00:00:00.000Z'
+  conversations.set(id, {
+    meta: { session_id: id, role_id: 'mumu', scene_id: 'home', created_at: at, updated_at: at, message_count: 12, last_message_snippet: 'fixture reply 5' },
+    messages: Array.from({ length: 12 }, (_, index) => ({
+      id: `restored-${index}`,
+      session_id: id,
+      turn_index: index,
+      sender: index % 2 ? 'assistant' : 'user',
+      content: `fixture ${index % 2 ? 'reply' : 'user'} ${Math.floor(index / 2)}`,
+      created_at: at,
+    })),
+  })
+}
+
 export function mockInvoke(command: string, payload: Record<string, unknown> = {}): unknown {
+  seedRestoredHistory()
   // This module is aliased only by --mode e2e, never by a production build.
   if (typeof localStorage !== 'undefined') {
     const faultKey = `oclive.e2e.fail.${command}`
@@ -225,7 +252,13 @@ export function mockInvoke(command: string, payload: Record<string, unknown> = {
     case 'get_chat_storage_capabilities':
       return { backend_kind: 'hybrid', mirror_enabled: true, default_max_messages_per_session: 500, supports_search: true, supports_replay: false, supports_cleanup: true, supports_chat_threads: true }
     case 'get_chat_storage_stats':
-      return []
+      return [...new Set([...conversations.values()].map(row => row.meta.role_id))].map(roleId => ({
+        role_id: roleId,
+        scenes: [...conversations.values()].filter(row => row.meta.role_id === roleId).map(row => ({
+          scene_id: row.meta.scene_id,
+          last_active: row.meta.updated_at,
+        })),
+      }))
     case 'list_chat_sessions':
       return [...conversations.values()]
         .map(row => row.meta)
@@ -236,6 +269,8 @@ export function mockInvoke(command: string, payload: Record<string, unknown> = {
     case 'list_roles':
       if (typeof localStorage !== 'undefined' && localStorage.getItem('oclive.e2e.emptyRoles') === '1')
         return []
+      if (restoredHistoryEnabled())
+        return [{ id: 'mumu', name: 'Mumu', version: '1.0.0', author: 'E2E' }]
       return mockRoles.map(r => ({ ...r }))
     case 'load_role': {
       const roleId = String(payload.roleId ?? payload.role_id ?? currentRoleId)
@@ -421,6 +456,7 @@ export function mockInvoke(command: string, payload: Record<string, unknown> = {
 
 export function resetE2eMockState(): void {
   conversations.clear()
+  restoredHistorySeeded = false
   savedModelSettings.clear()
   currentRoleId = 'role-a'
   installedPluginIds.clear()

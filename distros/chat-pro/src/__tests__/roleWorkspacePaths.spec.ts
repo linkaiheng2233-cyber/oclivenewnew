@@ -1,4 +1,5 @@
 import type { useMainShell } from '../composables/useMainShell'
+import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, reactive, ref } from 'vue'
 import { useRoleWorkspace } from '../composables/useRoleWorkspace'
@@ -15,7 +16,7 @@ function start() {
   })
   const shell = {
     roleStore: { get currentRoleId() { return state.role }, roles: [{ id: 'mumu', name: 'Mumu' }], roleInfo: { interactionMode: 'pure_chat' }, loadRoles: vi.fn() },
-    uiStore: { sceneId: 'home' },
+    uiStore: { sceneId: 'home', setScene: vi.fn() },
     chatStore: { isLoading: false, cancelPendingSend: vi.fn(), chatSessionKey: () => `${state.role}:${state.thread}`, chatThreadId: () => 'b1a27229-4f57-4456-b37f-fbc41b026871', selectChatSession: select },
     roleSwitching: ref(false),
     roleActivationError: ref(''),
@@ -34,6 +35,7 @@ function start() {
 
 describe('recoverable role-first user paths', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
     vi.resetAllMocks()
     api.stats.mockResolvedValue([])
     api.sessions.mockResolvedValue([])

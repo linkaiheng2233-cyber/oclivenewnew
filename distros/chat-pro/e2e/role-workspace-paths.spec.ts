@@ -8,6 +8,41 @@ async function failNext(page: Page, command: string, once = true) {
   }, { command, once })
 }
 
+for (const entry of ['recent card', 'role sidebar']) {
+  test(`restored history resumes and continues its original transcript via ${entry}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('oclive.locale.preference', 'en-US')
+      localStorage.setItem('oclive.chat.streamEnabled', 'false')
+      localStorage.setItem('oclive.e2e.restoredHistory', '1')
+    })
+    await page.goto('/')
+    const card = page.locator('.role-card').first()
+    await expect(card.getByRole('button', { name: 'fixture reply 5' })).toBeVisible()
+    if (entry === 'recent card')
+      await card.getByRole('button', { name: 'fixture reply 5' }).click()
+    else
+      await page.locator('.nav-role-title').getByRole('button', { name: 'Mumu', exact: true }).click()
+    const messages = page.locator('.workspace-messages')
+    await expect(messages).toContainText('fixture reply 0')
+    await messages.locator('.virtual-scroller').evaluate(element => element.scrollTo(0, element.scrollHeight))
+    await expect(messages).toContainText('fixture reply 5')
+    const input = page.locator('#chat-user-message')
+    await input.fill('continue restored history')
+    await input.press('Enter')
+    await expect(messages).toContainText('Echo: continue restored history')
+    await expect(page.locator('.nav-conversations button:not(.all-records)')).toHaveCount(1)
+    await page.locator('nav').getByRole('button', { name: 'Role library', exact: true }).click()
+    await expect(card.getByRole('button', { name: 'Echo: continue restored history' })).toBeVisible()
+    await card.getByRole('button', { name: 'Echo: continue restored history' }).click()
+    await messages.locator('.virtual-scroller').evaluate(element => element.scrollTo(0, 0))
+    await expect(messages).toContainText('fixture reply 0')
+    await messages.locator('.virtual-scroller').evaluate(element => element.scrollTo(0, element.scrollHeight))
+    await expect(messages).toContainText('Echo: continue restored history')
+    await expect(page.locator('.workspace-content .error-notice')).toHaveCount(0)
+    await page.screenshot({ path: test.info().outputPath('restored-history-continued.png') })
+  })
+}
+
 test('library-first startup can recover from a real rendered failure state', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('oclive.locale.preference', 'en-US')

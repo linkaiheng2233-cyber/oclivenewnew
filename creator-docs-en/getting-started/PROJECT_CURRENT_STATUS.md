@@ -4,7 +4,7 @@
 
 [中文](../../creator-docs/getting-started/PROJECT_CURRENT_STATUS.md)
 
-**Snapshot date**: 2026-11-05. Update when versions or delivery status change; editing this page does not create new runtime verification.
+**Snapshot date**: 2026-11-07. Update when versions or delivery status change; editing this page does not create new runtime verification.
 
 ---
 
@@ -21,6 +21,8 @@
 ---
 
 ## What this repo (`oclivenewnew`) delivers
+
+- **2026-11-07 rc.12 report and source follow-up.** The report records 8 passes, 1 failure and 1 untested case. Ordinary double-click uninstall from the original path, explicit-memory first replies and missing-database protection passed; resuming a recent conversation after restoring history failed. Independent-account uninstall U2 remains untested. Follow-up frontend fixes address history scene selection and role-library startup reads; see [CHANGELOG](../../CHANGELOG.en.md). The next candidate must retest restored-history continuation, with original-package results and new-source evidence recorded separately.
 
 - **2026-11-07 rc.12 internal candidate.** Includes the rc.11 follow-up fixes for uninstall registration verification, confirmed long-term memory writes, and the startup probe. The frozen manifest identifies the installers, bundled kernel, and independent-machine retest scope.
 
