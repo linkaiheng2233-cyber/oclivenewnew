@@ -126,7 +126,11 @@ mod tests {
             "oclive-kernel-server"
         });
         std::fs::write(&binary, b"bundled kernel fixture").expect("bundle fixture");
-        let opts = manual_reconnect_options(8420, resources.join("roles"), Some(install.path()));
+        let opts = manual_reconnect_options(
+            8420,
+            install.path().join("fixture-role-packs"),
+            Some(install.path()),
+        );
 
         let candidates =
             discover_spawn_kernel_candidates(&opts.anchors, None, opts.bundled_binary.as_deref());
