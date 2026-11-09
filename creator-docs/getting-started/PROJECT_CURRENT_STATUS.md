@@ -12,8 +12,8 @@
 
 | 项 | 值 |
 |----|-----|
-| 桌面应用语义化版本 | **0.6.0-rc.13**（[package.json](../../package.json)、[Tauri 配置](../../distros/desktop-tauri/tauri.conf.json)、[桌面 manifest](../../distros/desktop-tauri/Cargo.toml) 对齐，供内测验收） |
-| Windows MSI 数值版本 | **0.6.0.13**，与桌面候选版对应，独立于 CLI 和内核版本 |
+| 桌面应用语义化版本 | **0.6.0-rc.14**（[package.json](../../package.json)、[Tauri 配置](../../distros/desktop-tauri/tauri.conf.json)、[桌面 manifest](../../distros/desktop-tauri/Cargo.toml) 对齐，供内测验收） |
+| Windows MSI 数值版本 | **0.6.0.14**，与桌面候选版对应，独立于 CLI 和内核版本 |
 | CLI / runtime / validation | **0.1.0 / 0.2.0 / 0.1.0**；分别见 [CLI](../../kernel/crates/oclive-cli/Cargo.toml)、[runtime](../../kernel/crates/oclive_kernel_runtime/Cargo.toml)、[validation](../../kernel/crates/oclive_validation/Cargo.toml) |
 | 默认 HTTP API（`--api`） | `http://127.0.0.1:8420`（`GET /health` 公开探活；其余路由默认强制 `OCLIVE_API_TOKEN`） |
 | 用户可见变更流水 | **[CHANGELOG.md](../../CHANGELOG.md)**（中文）· **[CHANGELOG.en.md](../../CHANGELOG.en.md)**（英文，与中文同步维护条目） |
@@ -21,6 +21,8 @@
 ---
 
 ## 交付面（本仓库 `oclivenewnew`）
+
+- **2026-11-09 rc.14 内测候选**。包含修复提交 `97f08db0` 的安装版手动重连修补。安装器、冻结提交及随包内核身份以本候选清单为准。新机优先复测原库恢复后的首次重连，侧栏预载时序与完整卸载仍待验。
 
 - **2026-11-09 rc.13 新机回传**。冻结 `83cc1b12` 的 EXE 实装验收为 8 项通过、1 项失败、3 项未测。恢复历史后使用真实 7B 续聊与正常退出后重启均通过，40 个历史迁移文件与 rc.12 已交付字节一致。失败项是恢复数据库后的首次手动重连。侧栏预载前进入、完整卸载向导 U1 和独立账户卸载 U2 仍有待测步骤。MSI `0.6.0.13` 已核对身份，实装待测。
 

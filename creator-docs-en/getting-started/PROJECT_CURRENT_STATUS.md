@@ -12,8 +12,8 @@
 
 | Item | Value |
 |------|--------|
-| Desktop app semver | **0.6.0-rc.13** ([package.json](../../package.json), [Tauri config](../../distros/desktop-tauri/tauri.conf.json), [desktop manifest](../../distros/desktop-tauri/Cargo.toml) agree, for internal testing) |
-| Windows MSI numeric version | **0.6.0.13**, mapped to the desktop candidate independently of CLI/kernel versions |
+| Desktop app semver | **0.6.0-rc.14** ([package.json](../../package.json), [Tauri config](../../distros/desktop-tauri/tauri.conf.json), [desktop manifest](../../distros/desktop-tauri/Cargo.toml) agree, for internal testing) |
+| Windows MSI numeric version | **0.6.0.14**, mapped to the desktop candidate independently of CLI/kernel versions |
 | CLI / runtime / validation | **0.1.0 / 0.2.0 / 0.1.0**; [CLI](../../kernel/crates/oclive-cli/Cargo.toml), [runtime](../../kernel/crates/oclive_kernel_runtime/Cargo.toml), [validation](../../kernel/crates/oclive_validation/Cargo.toml) manifests |
 | Default HTTP API (`--api`) | `http://127.0.0.1:8420` (`GET /health` is public for readiness; all other routes require `OCLIVE_API_TOKEN` by default) |
 | User-visible change log | **[CHANGELOG.en.md](../../CHANGELOG.en.md)** (English) · **[CHANGELOG.md](../../CHANGELOG.md)** (Chinese; keep both in sync for each entry) |
@@ -21,6 +21,8 @@
 ---
 
 ## What this repo (`oclivenewnew`) delivers
+
+- **2026-11-09 rc.14 internal candidate.** Includes repair commit `97f08db0` for manual reconnect in the installed desktop app. The candidate manifest identifies the installers, frozen commit and bundled kernel. The first reconnect after restoring the original database is the priority retest. Sidebar entry before preload and full uninstall coverage are pending.
 
 - **2026-11-09 rc.13 independent-machine report.** The installed EXE from freeze `83cc1b12` recorded eight passes, one failure and three untested cases. Restored-history continuation with a real 7B model and a normal restart passed. The 40 historical migration files match the bytes shipped with rc.12. The first manual reconnect after database restoration failed. Sidebar entry before preloading finishes, full U1 wizard coverage and independent-account uninstall U2 still have pending steps. MSI `0.6.0.13` identity was verified and installation remains pending.
 
