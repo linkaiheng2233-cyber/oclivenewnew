@@ -2,9 +2,8 @@
 
 use super::connection::{DesktopKernelMode, KernelConnection, KernelConnectionStatus};
 use super::policy::{reconnect_with_policy, KernelBringUpOptions};
-use super::spawn::wait_for_health;
+use super::spawn::probe_existing_kernel;
 use super::status::{build_ui_status, probe_health_status};
-use crate::kernel_attach::KernelHttpClient;
 use oclive_kernel_host::infrastructure::app_data_migration::check_persistent_history_before_init;
 use oclive_kernel_runtime::{find_app_data_dir_for_host, parse_distro_requirements_file};
 use oclive_kernel_types::AppError;
@@ -104,9 +103,10 @@ pub async fn reconnect_once(
     conn: &KernelConnection,
     opts: &ReconnectOptions,
 ) -> Result<KernelConnectionStatus, AppError> {
-    // Healthy kernel: no-op (do not kill spawned child — that caused false "offline" errors).
-    if KernelHttpClient::probe_health(&conn.base_url).await {
-        let status = probe_health_status(conn).await;
+    let _transition = conn.lifecycle_lock.lock().await;
+    // A preceding startup or reconnect may already have restored this connection.
+    let status = probe_health_status(conn).await;
+    if status.healthy {
         emit_kernel_status(app, &status, StatusEmit::None);
         return Ok(status);
     }
@@ -124,9 +124,9 @@ pub async fn reconnect_once(
 
     conn.kill_spawned_child();
 
-    if wait_for_health(&conn.base_url).await {
+    if probe_existing_kernel(&conn.base_url).await {
         conn.set_mode(DesktopKernelMode::Attached);
-        let status = probe_health_status(conn).await;
+        let status = build_ui_status(conn, true);
         emit_kernel_status(app, &status, StatusEmit::Reconnected);
         return Ok(status);
     }
@@ -150,16 +150,13 @@ pub async fn reconnect_once(
 
     match reconnect_with_policy(conn, &policy_opts).await {
         Ok(()) => {
-            conn.set_mode(DesktopKernelMode::Spawned);
             let status = probe_health_status(conn).await;
             if status.healthy {
                 emit_kernel_status(app, &status, StatusEmit::Reconnected);
                 Ok(status)
             } else {
-                let error = startup_failure(
-                    conn,
-                    "kernel spawned but /health did not become ready".into(),
-                );
+                let error =
+                    startup_failure(conn, "kernel /health not ready after reconnect".into());
                 let status = build_ui_status(conn, false);
                 emit_kernel_status(app, &status, StatusEmit::None);
                 Err(error)

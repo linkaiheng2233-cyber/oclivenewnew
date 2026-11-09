@@ -42,6 +42,15 @@ fn bundled_kernel_binary(resource_dir: Option<&std::path::Path>) -> Option<PathB
     .find(|candidate| candidate.is_file())
 }
 
+pub(crate) fn kernel_discovery_inputs(
+    resource_dir: Option<&Path>,
+) -> (Vec<PathBuf>, Option<PathBuf>) {
+    (
+        discovery_anchors(resource_dir),
+        bundled_kernel_binary(resource_dir),
+    )
+}
+
 async fn build_ui_shell(
     roles_dir: PathBuf,
     app_data: &Path,
@@ -141,8 +150,7 @@ pub fn finish_desktop_setup(
     roles_dir: PathBuf,
     resource_dir: Option<PathBuf>,
 ) {
-    let anchors = discovery_anchors(resource_dir.as_deref());
-    let bundled = bundled_kernel_binary(resource_dir.as_deref());
+    let (anchors, bundled) = kernel_discovery_inputs(resource_dir.as_deref());
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let bring_up = ensure_kernel_ready_on_conn(

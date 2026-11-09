@@ -32,7 +32,8 @@ pub async fn ensure_kernel_ready_on_conn(
     opts: EnsureKernelOptions,
 ) -> Result<SharedKernelConnection, String> {
     let opts = resolve_bring_up_options(opts);
-    super::policy::ensure_kernel_with_policy_on_conn(conn, opts).await
+    let _transition = conn.lifecycle_lock.lock().await;
+    super::policy::ensure_kernel_with_policy_on_conn(conn.clone(), opts).await
 }
 
 fn resolve_bring_up_options(opts: EnsureKernelOptions) -> KernelBringUpOptions {

@@ -177,7 +177,10 @@ async fn spawn_from_plan(
     plan: &KernelActionPlan,
 ) -> Result<(), String> {
     let Some(sel) = plan.candidate.as_ref() else {
-        return Err("kernel policy spawn action missing candidate".into());
+        return Err(format!(
+            "no usable kernel executable found for port {} in the installation or local runtime",
+            opts.port
+        ));
     };
 
     let candidates =
@@ -412,17 +415,8 @@ pub async fn reconnect_with_policy(
     conn: &KernelConnection,
     opts: &KernelBringUpOptions,
 ) -> Result<(), String> {
-    conn.kill_spawned_child();
     let plan = build_plan_async(opts, &conn.base_url).await;
-    execute_plan(conn, opts, &plan).await?;
-    if wait_for_health(&conn.base_url).await {
-        Ok(())
-    } else if KernelHttpClient::probe_health(&conn.base_url).await {
-        conn.set_mode(DesktopKernelMode::Attached);
-        Ok(())
-    } else {
-        Err("kernel policy reconnect: /health not ready".into())
-    }
+    execute_plan(conn, opts, &plan).await
 }
 
 #[cfg(test)]

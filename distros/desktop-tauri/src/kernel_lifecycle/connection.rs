@@ -52,6 +52,8 @@ pub struct KernelConnection {
     client: RwLock<reqwest::Client>,
     api_token: RwLock<Option<String>>,
     spawned_child: Mutex<Option<Child>>,
+    /// Serializes startup and reconnect attempts that can replace the owned child.
+    pub(super) lifecycle_lock: tokio::sync::Mutex<()>,
     pub auto_reconnect: Mutex<AutoReconnectPolicy>,
 }
 
@@ -75,6 +77,7 @@ impl KernelConnection {
             client: RwLock::new(build_http_client(api_token.as_deref())),
             api_token: RwLock::new(api_token),
             spawned_child: Mutex::new(None),
+            lifecycle_lock: tokio::sync::Mutex::new(()),
             auto_reconnect: Mutex::new(AutoReconnectPolicy::default()),
         }
     }

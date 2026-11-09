@@ -1,6 +1,7 @@
 //! Kernel connection status and reconnect for the desktop host.
 
 use crate::api::error::CommandError;
+use crate::desktop_host::kernel_discovery_inputs;
 use crate::kernel_lifecycle::{
     probe_health_status, reconnect_once, KernelConnectionStatus, ReconnectOptions,
     SharedKernelConnection,
@@ -8,6 +9,7 @@ use crate::kernel_lifecycle::{
 use oclive_kernel_host::state::SharedAppState;
 use oclive_kernel_runtime::shared_kernel_binary_path;
 use oclive_kernel_types::AppError;
+use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager, State};
 
 /// Returns kernel connection status for the desktop shell (attach/spawn/offline).
@@ -33,49 +35,27 @@ pub async fn reconnect_kernel(
 
     conn.auto_reconnect.lock().reset();
 
-    let port = conn.port;
-    let roles_dir = state.storage.roles_dir().to_path_buf();
-    let mut anchors = Vec::new();
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(p) = exe.parent() {
-            anchors.push(p.to_path_buf());
-        }
-    }
-    if let Ok(cwd) = std::env::current_dir() {
-        anchors.push(cwd);
-    }
+    let resource_dir = app.path().resource_dir().ok();
+    let opts = manual_reconnect_options(
+        conn.port,
+        state.storage.roles_dir().to_path_buf(),
+        resource_dir.as_deref(),
+    );
+    Ok(reconnect_once(&app, &conn, &opts).await?)
+}
 
-    let bundled_binary = app
-        .path()
-        .resource_dir()
-        .ok()
-        .and_then(|res| {
-            let name = if cfg!(windows) {
-                "oclive-kernel-server.exe"
-            } else {
-                "oclive-kernel-server"
-            };
-            let path = res.join(name);
-            if path.is_file() {
-                Some(path)
-            } else {
-                None
-            }
-        })
-        .or_else(|| {
-            std::env::var("OCLIVE_KERNEL_BINARY")
-                .ok()
-                .map(std::path::PathBuf::from)
-        });
-
-    let opts = ReconnectOptions {
+fn manual_reconnect_options(
+    port: u16,
+    roles_dir: PathBuf,
+    resource_dir: Option<&Path>,
+) -> ReconnectOptions {
+    let (anchors, bundled_binary) = kernel_discovery_inputs(resource_dir);
+    ReconnectOptions {
         port,
         roles_dir,
         anchors,
         bundled_binary,
-    };
-
-    Ok(reconnect_once(&app, &conn, &opts).await?)
+    }
 }
 
 /// Extended kernel diagnostics for settings UI.
@@ -128,4 +108,33 @@ pub async fn get_kernel_diagnostics(app: AppHandle) -> Result<KernelDiagnostics,
         shared_runtime_modified_ms,
         health_json,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::manual_reconnect_options;
+    use oclive_kernel_runtime::{discover_spawn_kernel_candidates, KernelTier};
+
+    #[test]
+    fn manual_reconnect_discovers_the_installed_kernel_under_resources() {
+        let install = tempfile::tempdir().expect("install directory");
+        let resources = install.path().join("resources");
+        std::fs::create_dir(&resources).expect("resource directory");
+        let binary = resources.join(if cfg!(windows) {
+            "oclive-kernel-server.exe"
+        } else {
+            "oclive-kernel-server"
+        });
+        std::fs::write(&binary, b"bundled kernel fixture").expect("bundle fixture");
+        let opts = manual_reconnect_options(8420, resources.join("roles"), Some(install.path()));
+
+        let candidates =
+            discover_spawn_kernel_candidates(&opts.anchors, None, opts.bundled_binary.as_deref());
+        assert!(
+            candidates.iter().any(|candidate|
+                candidate.tier == KernelTier::Bundled && candidate.binary == binary
+            ),
+            "manual reconnect must discover the packaged kernel when Tauri returns the install root"
+        );
+    }
 }

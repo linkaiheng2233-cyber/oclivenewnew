@@ -4,7 +4,7 @@
 
 [中文](../../creator-docs/getting-started/PROJECT_CURRENT_STATUS.md)
 
-**Snapshot date**: 2026-11-08. Update when versions or delivery status change; editing this page does not create new runtime verification.
+**Snapshot date**: 2026-11-09. Update when versions or delivery status change; editing this page does not create new runtime verification.
 
 ---
 
@@ -22,7 +22,7 @@
 
 ## What this repo (`oclivenewnew`) delivers
 
-- **2026-11-08 rc.13 internal candidate preparation.** Includes repair commit `3cb26085` for restored-history continuation and role-library background reads. The receiver has checked the source handoff; the repaired native installer is pending delivery. Checkout attributes preserve the line endings of previously shipped migrations, preventing checksum drift on a fresh Windows checkout; SQL content and database checksum handling are unchanged. Desktop `0.6.0-rc.13` maps to MSI `0.6.0.13`. The candidate manifest owns the actual frozen commit, installers and kernel identities. Independent-machine restart continuation and independent-account uninstall U2 remain pending.
+- **2026-11-09 rc.13 independent-machine report.** The installed EXE from freeze `83cc1b12` recorded eight passes, one failure and three untested cases. Restored-history continuation with a real 7B model and a normal restart passed. The 40 historical migration files match the bytes shipped with rc.12. The first manual reconnect after database restoration failed. Sidebar entry before preloading finishes, full U1 wizard coverage and independent-account uninstall U2 still have pending steps. MSI `0.6.0.13` identity was verified and installation remains pending.
 
 - **2026-11-07 rc.12 report and source follow-up.** The report records 8 passes, 1 failure and 1 untested case. Ordinary double-click uninstall from the original path, explicit-memory first replies and missing-database protection passed; resuming a recent conversation after restoring history failed. Independent-account uninstall U2 remains untested. Follow-up frontend fixes address history scene selection and role-library startup reads; see [CHANGELOG](../../CHANGELOG.en.md). The next candidate must retest restored-history continuation, with original-package results and new-source evidence recorded separately.
 
