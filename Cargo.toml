@@ -1,4 +1,5 @@
 [workspace]
+exclude = ["kernel/crates/oclive_sqlx/vendor/sqlx-sqlite"]
 members = [
     "kernel/crates/oclive_validation",
     "kernel/crates/oclive_validation_wasm",
@@ -77,6 +78,10 @@ indexmap = "2"
 arc-swap = "1.7"
 dashmap = "6"
 tracing-appender = "0.2"
+
+[patch.crates-io]
+# The SQLite driver backport is documented next to the pinned upstream source.
+sqlx-sqlite = { path = "kernel/crates/oclive_sqlx/vendor/sqlx-sqlite" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

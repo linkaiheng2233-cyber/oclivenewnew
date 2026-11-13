@@ -1,0 +1,2 @@
+# Preserve the published source and its Markdown hard breaks in Rust doc comments.
+* text eol=lf whitespace=-blank-at-eol

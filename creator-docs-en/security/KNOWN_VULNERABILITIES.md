@@ -9,14 +9,16 @@ This file treats **vulnerability-level** hits from `cargo audit` on the workspac
 
 ## Current status
 
-The `cargo audit --json` scan for rc.14 on 2026-11-09 reports 699 dependencies, 0 vulnerabilities and 10 existing warnings, exit 0, with 1,422 advisories in the refreshed database. The lockfile change only updates the desktop crate candidate version. The production npm scan reports 0 findings and the full scan reports 3 low and 22 moderate findings. Both high-severity gates exit 0.
+The rc.15 audit refresh on 2026-11-14 found a SQLite WAL read vulnerability, a Quinn UDP receive-loop vulnerability and a rustix extended-attribute warning. The rescanned lockfile passes with `libsqlite3-sys 0.39.1` (SQLite 3.54.1), `quinn-udp 0.5.16` and `rustix 1.1.6`. [SQLite advisory](https://rustsec.org/advisories/RUSTSEC-2026-0459.html) · [Quinn fix](https://github.com/quinn-rs/quinn/commit/462865a6c33039c26076f7077c7cd7e2f997b9cd) · [rustix advisory](https://rustsec.org/advisories/RUSTSEC-2026-0486.html)
+
+The SQLite driver keeps the SQLx 0.8.6 source and the existing queries. The vendored driver's only edit raises the SQLite binding version. See the [backport notes](../../kernel/crates/oclive_sqlx/vendor/sqlx-sqlite/BACKPORT.md) for when to remove it.
 
 | Item | Value |
 |------|-----|
 | **cargo-audit version** | **0.22.2** (pin this major line for comparable reports) |
-| **Latest candidate scan** | **2026-11-09**, rc.14, advisory-db `7a40350e1b8ba5b656d909f88222a8059a83d88d`, 1,422 advisories, 699 dependencies, 0 vulnerabilities / 10 existing warnings, exit 0 |
+| **Latest candidate scan** | **2026-11-14**, rc.15, advisory-db `4ef2df8e806a65e2f1ecc14f56f51249062b23d6`, 1,509 advisories, 699 dependencies, 0 vulnerabilities / 10 existing warnings, exit 0 |
 | **2026-11-03 scan record** | **2026-11-03** (after refreshing advisory-db, `cargo audit --no-fetch --json` checked the same snapshot: **1,402** advisories; final scan **699** dependency entries, 0 vulnerabilities / 10 warnings, exit code **0**. Add direct edges to already locked `same-file 1.0.6` and the official `tauri-plugin-single-instance 2.4.5`; update `async-executor 1.14.0 → 1.14.1`. Preserve other existing package versions, dependency edges and ignores) |
-| **Current npm scan** | Production **0**; full graph **3 low / 22 moderate / 0 high / 0 critical**. These are this scan's point-in-time results. Existing production/full `--audit-level=high` gates remain; no ignore expansion or unrelated dependency upgrade |
+| **Current npm scan** | Production **0**. Full graph **4 low / 22 moderate / 0 high / 0 critical**. Both `--audit-level=high` checks exit 0 |
 | **Scan path** | Workspace root `Cargo.lock` |
 | **Vulnerability-level count** | **0** (`cargo audit --json` exit code **0**) |
 | **Warning-level count** | **10 reported / 11 matched** (`glib`, five `unic-*`, `zbus_names`/`zvariant`/`zvariant_derive`, and `unsafe-libyaml`, all *unmaintained*/*unsound*; `proc-macro-error` RUSTSEC-2024-0370 remains suppressed by the [`.cargo/audit.toml`](../../.cargo/audit.toml) allowlist — see "Warning-level tracking" below) |
