@@ -8,6 +8,7 @@ use oclive_kernel_runtime::{
     ensure_app_data_dir, find_app_data_dir_for_host, parse_distro_requirements_file,
     KernelCandidate, KernelTier, ENV_HTTP_API_MOCK_LLM, ENV_ROLES_DIR,
 };
+use std::io;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::path::Path;
@@ -18,6 +19,8 @@ use uuid::Uuid;
 const HEALTH_POLL_MS: u64 = 500;
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+#[cfg(windows)]
+const ERROR_SYSTEM_INTEGRITY_POLICY_VIOLATION: i32 = 4551;
 // Cold Windows starts can spend more than 15 seconds in SQLite verification
 // and DLL initialization before the loopback listener is available.
 const HEALTH_POLL_MAX: u32 = 60;
@@ -160,6 +163,17 @@ fn append_distro_env(
     }
 }
 
+fn spawn_error(binary: &Path, error: io::Error) -> String {
+    let detail = format!("spawn {}: {error}", binary.display());
+    #[cfg(windows)]
+    if error.raw_os_error() == Some(ERROR_SYSTEM_INTEGRITY_POLICY_VIOLATION) {
+        return format!(
+            "Windows Application Control blocked the kernel executable. Use a Chat Pro build approved by this device's Windows policy. {detail}"
+        );
+    }
+    detail
+}
+
 /// Spawn kernel binary; store child on `conn` when successful.
 ///
 /// # Errors
@@ -209,7 +223,7 @@ pub async fn spawn_kernel(
 
     let child = cmd
         .spawn()
-        .map_err(|e| format!("spawn {}: {e}", candidate.binary.display()))?;
+        .map_err(|error| spawn_error(&candidate.binary, error))?;
 
     conn.set_spawn_metadata(
         candidate.binary.display().to_string(),
@@ -243,6 +257,25 @@ pub fn tier_label(tier: KernelTier) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn spawn_error_identifies_windows_application_control() {
+        let binary = Path::new("C:/Chat Pro/resources/oclive-kernel-server.exe");
+        let error = io::Error::from_raw_os_error(ERROR_SYSTEM_INTEGRITY_POLICY_VIOLATION);
+        let detail = error.to_string();
+        let message = spawn_error(binary, error);
+        assert!(message.starts_with("Windows Application Control blocked the kernel executable."));
+        assert!(message.contains(binary.to_str().expect("test path")));
+        assert!(message.ends_with(&detail));
+    }
+
+    #[test]
+    fn spawn_error_preserves_other_launch_errors() {
+        let binary = Path::new("missing-kernel");
+        let message = spawn_error(binary, io::Error::new(io::ErrorKind::NotFound, "missing"));
+        assert_eq!(message, "spawn missing-kernel: missing");
+    }
 
     #[test]
     fn spawn_env_includes_migrations_next_to_kernel() {

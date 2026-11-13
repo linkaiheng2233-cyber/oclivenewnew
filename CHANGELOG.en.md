@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- **Chat Pro Windows startup diagnostics.** When Application Control blocks the kernel process (Win32 4551), startup and reconnect details identify the block and explain which build can be used. The original error and executable path remain available.
 - **Manual reconnect in installed Chat Pro.** After restoring a history database, manual reconnect finds the bundled kernel the same way as startup and automatic recovery. A short probe checks for an existing service before starting the kernel. Startup and reconnect attempts on the same connection run one at a time to avoid duplicate launches.
 - **Chat Pro continuation after history restoration.** Recent conversations open in their original scene, switching the chat view after a successful read. An empty scene chosen during role activation no longer replaces the existing record. Entering a role directly also finds its stored scene, while cross-role and undeclared-scene checks remain enforced.
 - **Chat Pro role-library reads during startup and reconnection.** Recent conversations and storage statistics wait for the kernel and refresh after recovery. Stale background responses cannot replace newer lists. The connection indicator owns transient offline status for optional background reads; explicit user actions still retain failure diagnostics.
