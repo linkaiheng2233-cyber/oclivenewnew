@@ -4,7 +4,7 @@
 
 [English](../../creator-docs-en/getting-started/PROJECT_CURRENT_STATUS.md)
 
-**快照日期**：2026-11-09。随版本或交付状态变化更新；文档更新本身不产生新的运行验收。
+**快照日期**：2026-11-13。随版本或交付状态变化更新；文档更新本身不产生新的运行验收。
 
 ---
 
@@ -21,6 +21,8 @@
 ---
 
 ## 交付面（本仓库 `oclivenewnew`）
+
+- **2026-11-13 rc.14 新机回传**。冻结 `f8df1533` 的 EXE 实装验收为 1 项通过、3 项失败、8 项未测。缺库时主动读取的错误详情通过。Windows 应用控制策略拦截了独立启动的桌面端、恢复原库后的内核重连和原路径卸载。后续卸载进程读取不到安装登记的原因仍待复现。MSI 已核对身份，实际安装待测。真实 7B 续聊和独立账户卸载也待测。
 
 - **2026-11-09 rc.14 内测候选**。包含修复提交 `97f08db0` 的安装版手动重连修补。安装器、冻结提交及随包内核身份以本候选清单为准。新机优先复测原库恢复后的首次重连，侧栏预载时序与完整卸载仍待验。
 
@@ -47,7 +49,7 @@
 - **2026-10-30 rc.3 内测候选**：本轮汇总角色工作区与后续可靠性修补，执行与发包边界见 [rc.3 波次](https://github.com/linkaiheng2233-cyber/oclivenewnew/blob/925310c83c94d53dda66fda8eb0c0f1cd9f50de4/handoff/debt-marathon/waves/WAVE-20261030-CHATPRO-RC3.md)。桌面旧 rc.2 目录和 ZIP 已校验归档；新的安装器、随包内核与文档须绑定同一冻结提交，以 `PACKAGE-MANIFEST.txt` 和 `SHA256SUMS.txt` 核对本机交付物。未公开发行。
 
 - **Chat Pro 内测候选**：默认角色库 → 当前角色运行空间，各角色最近对话分开，身份/关系、记录、模型与连接、分类设置、帮助与恢复为日常入口；使用说明见 [USER_MANUAL](USER_MANUAL.md)，旧壳和延后能力见 [MODULE_MAP §13.1](../../handoff/MODULE_MAP_AND_HANDOFF.md#chatpro-deferred-surfaces)。安装包不附带模型运行器或权重。
-- **候选验收边界**：每个新候选必须独立完成适用源码门禁、正式远端 CI、隔离安装与原生路径检查，具体结果按本轮对应 SHA 和随包清单判定。安装器未做 Authenticode 代码签名；维护者的审查确认不代替代码签名或新 Windows 实测。
+- **候选验收边界**。每个新候选须独立完成适用源码门禁、正式远端 CI、隔离安装与原生路径检查，具体结果按该候选的 SHA 和随包清单判定。已交付的 rc.14 无 Authenticode 签名。复测同一 Windows 应用控制策略前，需准备受目标机器信任的签名候选，并逐项核验安装产物。
 - **运行时**：Tauri 桌面端、角色包导入、`process_message` 主链、六槽模块、目录 / Remote 插件、本地 HTTP `--api`，以及不启动 Tauri/HTTP 的稳定 Rust 进程内门面 **`oclive_kernel_host::OcliveKernel`**；架构见 [OCLIVE_ARCHITECTURE_OVERVIEW](OCLIVE_ARCHITECTURE_OVERVIEW.md)。
 - **候选合入范围**：内部 workspace 解析、认证诊断脱敏与云端探测的保存/生命周期边界见 [首轮修补](https://github.com/linkaiheng2233-cyber/oclivenewnew/blob/925310c83c94d53dda66fda8eb0c0f1cd9f50de4/handoff/debt-marathon/waves/WAVE-20261027-CHATPRO-ROUND-REVIEW.md#review-fixes)；角色/授权/插件/快照恢复见 [分批修补](https://github.com/linkaiheng2233-cyber/oclivenewnew/blob/925310c83c94d53dda66fda8eb0c0f1cd9f50de4/handoff/debt-marathon/waves/WAVE-20261028-REVIEW-FIXES.md)，RPC/迁移/镜像顺序见 [Host 续接](https://github.com/linkaiheng2233-cyber/oclivenewnew/blob/925310c83c94d53dda66fda8eb0c0f1cd9f50de4/handoff/debt-marathon/waves/WAVE-20261029-HOST-RELIABILITY.md)。各波次证据仍按其源码 SHA 阅读，旧 rc.2 包不自动包含这些改动。
 - **内核工程**：里程碑 **K0–K5** 的代码路径已收口；进程内完整回合已验证。**P2（OTA / 远程日志等）** 与 **V-EMBED-01 的 Linux/ARM/真机、资源预算和长时 soak** 仍未完成；验收留痕见 [KERNEL_IMPLEMENTATION_PLAN.md](KERNEL_IMPLEMENTATION_PLAN.md) 与根目录 [AGENTS.md](../../AGENTS.md)。

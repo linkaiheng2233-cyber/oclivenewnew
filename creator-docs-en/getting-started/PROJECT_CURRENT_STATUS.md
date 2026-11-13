@@ -4,7 +4,7 @@
 
 [中文](../../creator-docs/getting-started/PROJECT_CURRENT_STATUS.md)
 
-**Snapshot date**: 2026-11-09. Update when versions or delivery status change; editing this page does not create new runtime verification.
+**Snapshot date**: 2026-11-13. Update when versions or delivery status change; editing this page does not create new runtime verification.
 
 ---
 
@@ -21,6 +21,8 @@
 ---
 
 ## What this repo (`oclivenewnew`) delivers
+
+- **2026-11-13 rc.14 independent-machine report.** The installed EXE from freeze `f8df1533` recorded one pass, three failures and eight untested cases. Explicit reads showed error details when the database was missing. Windows Application Control blocked a standalone desktop launch, the kernel on reconnect after restoring the database, and uninstall from the original path. Why a later uninstaller process could not read its registration remains unreproduced. MSI identity was verified. MSI installation, continuation with a real 7B model and independent-account uninstall remain untested.
 
 - **2026-11-09 rc.14 internal candidate.** Includes repair commit `97f08db0` for manual reconnect in the installed desktop app. The candidate manifest identifies the installers, frozen commit and bundled kernel. The first reconnect after restoring the original database is the priority retest. Sidebar entry before preload and full uninstall coverage are pending.
 
@@ -47,7 +49,7 @@
 - **2026-10-30 rc.3 internal candidate**: this candidate consolidates the role workspace and later reliability fixes; execution and packaging boundaries are owned by the [rc.3 wave](https://github.com/linkaiheng2233-cyber/oclivenewnew/blob/925310c83c94d53dda66fda8eb0c0f1cd9f50de4/handoff/debt-marathon/waves/WAVE-20261030-CHATPRO-RC3.md). The old desktop rc.2 directory and ZIP were verified and archived. Installer, bundled kernel and guides must bind the same frozen commit, identified by `PACKAGE-MANIFEST.txt` and `SHA256SUMS.txt`. No public release.
 
 - **Chat Pro internal candidate**: role library → character workspace, separate recent conversations per character, identity/relationship, records, model connection, categorized settings and Help & recovery. See [USER_MANUAL](USER_MANUAL.md) and the [legacy/deferred surface map](../../handoff/MODULE_MAP_AND_HANDOFF.md#chatpro-deferred-surfaces). Installers bundle neither model runners nor weights.
-- **Candidate acceptance boundary**: each new candidate requires its own applicable source gates, formal remote CI, isolated installation and native-path checks, identified by that candidate SHA and package manifest. The installer has no Authenticode code signature; maintainer review approval does not replace code signing or fresh Windows testing.
+- **Candidate acceptance boundary.** Each new candidate requires its own applicable source gates, formal remote CI, isolated installation and native-path checks, identified by that candidate SHA and package manifest. The delivered rc.14 has no Authenticode signature. Retesting under the same Windows Application Control policy requires a signed candidate trusted by the target machine and verification of its installed artifacts.
 - **Runtime**: Tauri desktop, role-pack import, `process_message`, six slots, directory / Remote plugins, local HTTP `--api`, and the stable Rust in-process facade **`oclive_kernel_host::OcliveKernel`** that starts neither Tauri nor HTTP; see [architecture overview](OCLIVE_ARCHITECTURE_OVERVIEW.md).
 - **Included source scope**: workspace resolution, diagnostic authentication redaction and cloud-probe save/lifecycle handling are in the [first follow-up](https://github.com/linkaiheng2233-cyber/oclivenewnew/blob/925310c83c94d53dda66fda8eb0c0f1cd9f50de4/handoff/debt-marathon/waves/WAVE-20261027-CHATPRO-ROUND-REVIEW.md#review-fixes); role/grant/plugin/snapshot recovery is in the [batched fixes](https://github.com/linkaiheng2233-cyber/oclivenewnew/blob/925310c83c94d53dda66fda8eb0c0f1cd9f50de4/handoff/debt-marathon/waves/WAVE-20261028-REVIEW-FIXES.md), and RPC/migration/mirror ordering is in the [Host follow-up](https://github.com/linkaiheng2233-cyber/oclivenewnew/blob/925310c83c94d53dda66fda8eb0c0f1cd9f50de4/handoff/debt-marathon/waves/WAVE-20261029-HOST-RELIABILITY.md). Each wave retains its original SHA-bound evidence; the old rc.2 package does not automatically contain these changes.
 - **Kernel programme**: the **K0–K5** code paths are closed and complete in-process turns are verified. **P2 (OTA / remote logs, etc.)** and **V-EMBED-01 Linux/ARM/hardware, resource-budget, and long-soak proof** remain open; evidence: [KERNEL_IMPLEMENTATION_PLAN.md](KERNEL_IMPLEMENTATION_PLAN.md) and root [AGENTS.md](../../AGENTS.md).

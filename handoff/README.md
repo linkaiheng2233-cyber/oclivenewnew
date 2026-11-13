@@ -133,7 +133,7 @@ RFC 可以包含已实现的切片，不能把整篇一律判成“未实现”�
 |------|----------|
 | [USER_MANUAL](../creator-docs/getting-started/USER_MANUAL.md) | 当前默认 Chat Pro 的安装、聊天、设置与自助恢复；旧壳技术路径按范围另查 |
 | [PROJECT_CURRENT_STATUS](../creator-docs/getting-started/PROJECT_CURRENT_STATUS.md) | 当前版本、候选基线与交付/未验状态的事实快照；其他入口不复制版本表 |
-| [RELEASE_VERSIONING](../creator-docs/development/RELEASE_VERSIONING.md) | 独立版本、候选与 MSI 映射规则；不重复维护当前数值 |
+| [RELEASE_VERSIONING](../creator-docs/development/RELEASE_VERSIONING.md) | 独立版本、候选与 MSI 映射规则，以及 Windows 候选签名核对 |
 
 ## 归档与新增规则
 

@@ -4,7 +4,7 @@
 
 **Conclusion:** **Desktop app, CLI, and kernel semver crates keep independent SemVer**; first public release does not force a single global number.
 
-**SSOT scope**: independent versioning and candidate mapping rules. Current numbers, source manifests and verification status live only in [PROJECT_CURRENT_STATUS](../getting-started/PROJECT_CURRENT_STATUS.md).
+**SSOT scope**: independent versioning, candidate mapping rules, and Windows candidate signature verification. Current numbers, source manifests and verification status live only in [PROJECT_CURRENT_STATUS](../getting-started/PROJECT_CURRENT_STATUS.md).
 
 | Artifact | Release cadence | Notes |
 |----------|-----------------|-------|
@@ -24,6 +24,12 @@
 1. See the [status snapshot](../getting-started/PROJECT_CURRENT_STATUS.md) for the candidate number, baseline and publication status. A local rollback tag is not a public release. Freeze the target commit and pass applicable local gates plus its remote CI before release.
 2. Windows MSI uses the numeric version in Tauri configuration, mapped to desktop SemVer in the status snapshot. CLI/kernel versions do not bump with the desktop candidate; dropping a prerelease suffix must not decrease the MSI numeric version.
 3. Breaking role packs: must link [V1_TO_V2_MIGRATION.md](../role-pack/V1_TO_V2_MIGRATION.md).
+
+## Chat Pro Windows signing acceptance
+
+Windows acceptance under Application Control uses code signing trusted by the target machine. Use the Tauri signing configuration to sign the installers, desktop executable, bundled kernel, and NSIS uninstaller. Sign the bundled PowerShell repair tool before packaging and publish that same signed script alongside the installers. Generate the delivery SHA256 manifest after signing. [Tauri Windows signing configuration](https://v2.tauri.app/distribute/sign/windows/)
+
+Run the signature checker on the two installers, their respective installed app directories, and the published repair script. Set `PublisherSubject` to the verified full subject of the signing certificate. The script reports hashes, signatures, and timestamps. Then run the launch, reconnect, and uninstall checks under the target Windows policy. [Signature checker](../../scripts/check-chat-pro-windows-signatures.ps1)
 
 ## Ongoing
 
