@@ -65,9 +65,10 @@ describe('role library scene ownership', () => {
   })
 
   it.each([
-    { explicit: true, preload: true },
-    { explicit: false, preload: true },
-    { explicit: false, preload: false },
+    { explicit: true, preload: 'complete' },
+    { explicit: false, preload: 'complete' },
+    { explicit: false, preload: 'none' },
+    { explicit: false, preload: 'pending' },
   ])('resumes the restored home transcript after activation changes the scene ($explicit, preload=$preload)', async ({ explicit, preload }) => {
     const history = {
       role_id: 'mumu',
@@ -114,11 +115,23 @@ describe('role library scene ownership', () => {
     } as unknown as ReturnType<typeof useMainShell>
     try {
       const workspace = scope.run(() => useRoleWorkspace(shell))!
-      if (preload) {
+      let finishPreload: (() => void) | undefined
+      let preloading: Promise<void> | undefined
+      if (preload === 'complete') {
         await workspace.refreshLibrary()
         expect(workspace.recent.mumu?.[0]).toEqual(history)
       }
+      else if (preload === 'pending') {
+        mocks.stats.mockImplementationOnce(() => new Promise((resolve) => {
+          finishPreload = () => resolve([{ role_id: 'mumu', scenes: [{ scene_id: 'company' }] }])
+        }))
+        preloading = workspace.refreshLibrary()
+        expect(finishPreload).toBeDefined()
+        expect(workspace.recent.mumu).toBeUndefined()
+      }
       expect(await workspace.enterRole('mumu', explicit ? history : undefined)).toBe(true)
+      finishPreload?.()
+      await preloading
       expect(select).toHaveBeenCalledWith('mumu', 'home', history)
       expect(state.scene).toBe('home')
       expect(workspace.recent.mumu?.[0]).toEqual(history)

@@ -34,6 +34,12 @@ button:focus-visible, summary:focus-visible { outline:2px solid var(--accent); o
 .workspace-header h1 { font-size:23px; margin:0 0 8px; letter-spacing:-.4px; }
 .workspace-header p { margin:0; color:var(--text-secondary); font-size:12px; }
 .workspace-header-actions { display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;min-width:0; }
+.workspace-toast {
+  flex: 0 1 auto;
+  align-self: flex-end;
+  width: min(100% - 32px, 440px);
+  margin: 12px 16px 0;
+}
 .theme-toggle { display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:36px;min-height:36px;padding:7px 10px;border:1px solid var(--border-light);border-radius:8px;background:var(--bg-elevated);color:var(--text-primary);font-size:12px;line-height:1.5; }
 .theme-toggle svg { width:18px;height:18px;flex-shrink:0; }
 .theme-toggle:hover:not(:disabled) { border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg-primary)); }

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { gotoApp } from './helpers'
+import { gotoApp, unlockWin98 } from './helpers'
 
 async function failNext(page: Page, command: string, once = true) {
   await page.evaluate(({ command, once }) => {
@@ -70,6 +70,7 @@ test('an empty library remains usable with import and model controls', async ({ 
 })
 
 test('failed send preserves input, shows summary above diagnostics, and recovers by manual retry', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 })
   await gotoApp(page)
   await failNext(page, 'send_message')
   const input = page.locator('#chat-user-message')
@@ -84,9 +85,24 @@ test('failed send preserves input, shows summary above diagnostics, and recovers
   await expect(notice.locator('pre')).not.toContainText('secret-test-value')
   await page.waitForTimeout(6000)
   await expect(notice).toBeVisible()
-  await notice.getByRole('button', { name: 'Dismiss notification' }).click()
-  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await page.getByRole('button', { name: 'Send', exact: true }).click({ timeout: 2500 })
   await expect(page.locator('.workspace-messages')).toContainText('Echo: keep these words')
+})
+
+test('expanded error details leave Send clickable in a narrow Win98 chat', async ({ page }) => {
+  await page.setViewportSize({ width: 430, height: 600 })
+  await gotoApp(page)
+  await unlockWin98(page)
+  await failNext(page, 'send_message')
+  const input = page.locator('#chat-user-message')
+  const send = page.getByRole('button', { name: 'Send', exact: true })
+  await input.fill('retry in classic mode')
+  await send.click()
+  const notice = page.locator('.toast .error-notice')
+  await notice.getByText('Technical details', { exact: true }).click()
+  await expect(notice.locator('pre')).toBeVisible()
+  await send.click({ timeout: 2500 })
+  await expect(page.locator('.workspace-messages')).toContainText('Echo: retry in classic mode')
 })
 
 test('new conversations keep separate records across role changes and continuation', async ({ page }) => {

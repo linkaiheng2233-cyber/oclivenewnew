@@ -264,6 +264,15 @@ fn transport_failure(e: &reqwest::Error, message: String) -> OllamaCallFailure {
     }
 }
 
+fn stream_transport_error(phase: &str, error: reqwest::Error) -> AppError {
+    let cause = if error.is_timeout() {
+        " (Ollama request timed out)"
+    } else {
+        ""
+    };
+    AppError::OllamaError(format!("{phase}{cause}: {error}"))
+}
+
 /// Decodes the already-read body of a non-streaming response and derives its metrics.
 ///
 /// This is the one place the status check, the body decoding and their error text live. The shared
@@ -633,7 +642,7 @@ impl OllamaClient {
             .timeout(self.timeout)
             .send()
             .await
-            .map_err(|e| AppError::OllamaError(format!("Request failed: {}", e)))?;
+            .map_err(|error| stream_transport_error("Request failed", error))?;
 
         if !response.status().is_success() {
             let status = response.status();
@@ -652,7 +661,7 @@ impl OllamaClient {
 
         while let Some(chunk) = stream.next().await {
             let chunk =
-                chunk.map_err(|e| AppError::OllamaError(format!("Stream read failed: {}", e)))?;
+                chunk.map_err(|error| stream_transport_error("Stream read failed", error))?;
             line_buf.push_str(&String::from_utf8_lossy(&chunk));
             while let Some(pos) = line_buf.find('\n') {
                 let line = line_buf.drain(..=pos).collect::<String>();
@@ -846,6 +855,54 @@ mod tests {
         let result = client.health_check().await;
         assert!(result.is_ok());
         assert!(!result.unwrap());
+    }
+
+    #[tokio::test]
+    async fn streaming_request_identifies_a_real_transport_timeout() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        for headers_sent in [false, true] {
+            let listener = TcpListener::bind("127.0.0.1:0")
+                .await
+                .expect("bind fixture");
+            let address = listener.local_addr().expect("fixture address");
+            let server = tokio::spawn(async move {
+                let (mut socket, _) = listener.accept().await.expect("accept request");
+                let mut request = [0; 4096];
+                assert!(socket.read(&mut request).await.expect("read request") > 0);
+                if headers_sent {
+                    socket
+                        .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 4096\r\n\r\n")
+                        .await
+                        .expect("send headers");
+                }
+                std::future::pending::<()>().await;
+            });
+            let client = OllamaClient::new(format!("http://{address}"))
+                .with_timeout(Duration::from_millis(250));
+            let result = client
+                .generate_stream_with_callback_and_opts(
+                    "fixture",
+                    "test",
+                    None,
+                    None,
+                    Arc::new(|_| {}),
+                    None,
+                )
+                .await;
+            server.abort();
+            let error = result.expect_err("stalled stream must fail");
+            let phase = if headers_sent {
+                "Stream read failed"
+            } else {
+                "Request failed"
+            };
+            assert_eq!(error.code(), "LLM_ERROR");
+            assert!(error
+                .to_string()
+                .contains(&format!("{phase} (Ollama request timed out)")));
+        }
     }
 
     /// B2-C1(R1): facts the shared non-streaming path must keep, how the two projections read

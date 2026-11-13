@@ -12,6 +12,7 @@ defineProps<{
   message: string
   details?: string
   recoveryAction?: boolean
+  inline?: boolean
 }>()
 const emit = defineEmits<{ openRecovery: [] }>()
 const { dismissToast } = useAppToast()
@@ -25,7 +26,7 @@ function openRecovery(): void {
 
 <template>
   <transition name="toast">
-    <div v-if="show" class="toast" :class="[type, { 'toast--notice': type === 'error' || details }]">
+    <div v-if="show" class="toast" :class="[type, { 'toast--notice': type === 'error' || details, 'toast--inline': inline }]">
       <ErrorNotice v-if="type === 'error' || details" :error="type === 'error' ? message : undefined" :summary="details || type !== 'error' ? message : undefined" :details="details" :tone="type" dismissible @dismiss="dismissToast">
         <template v-if="type === 'error' && recoveryAction" #default>
           <UiButton size="sm" @click="openRecovery">
@@ -90,6 +91,13 @@ function openRecovery(): void {
   color: var(--text-primary);
 }
 .toast--notice { display:block;padding:0;border:0;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--shadow-md); }
+.toast--inline {
+  position: static;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  max-height: min(35dvh, 240px);
+}
 .toast-message { flex:1;min-width:0;line-height:1.7;overflow-wrap:anywhere; }
 .toast-brief-icon { display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border:1px solid currentColor;border-radius:50%;font-weight:700; }
 .toast-enter-active,

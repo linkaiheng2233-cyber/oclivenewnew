@@ -233,6 +233,17 @@ function openRecoveryFromNotice(): void {
           </div>
         </header>
 
+        <Toast
+          v-if="runtimeReady && !modelManagerOpen && !settingsViewOpen && !helpOpen && !shortcutHelpOpen"
+          class="workspace-toast"
+          inline
+          :show="toast.show"
+          :type="toast.type"
+          :message="toast.message"
+          :details="toast.details"
+          recovery-action
+          @open-recovery="openRecoveryFromNotice"
+        />
         <ModelSetupGuide v-if="startupState === 'ready'" :role-id="roleStore.currentRoleId" :ready="runtimeReady && !blocked" @configure="openConnection" />
 
         <div v-if="startupState === 'loading'" class="workspace-empty" role="status">
@@ -371,7 +382,15 @@ function openRecoveryFromNotice(): void {
         </section>
       </div>
     </Teleport>
-    <Toast :show="toast.show" :type="toast.type" :message="toast.message" :details="toast.details" recovery-action @open-recovery="openRecoveryFromNotice" />
+    <Toast
+      v-if="!runtimeReady || modelManagerOpen || settingsViewOpen || helpOpen || shortcutHelpOpen"
+      :show="toast.show"
+      :type="toast.type"
+      :message="toast.message"
+      :details="toast.details"
+      recovery-action
+      @open-recovery="openRecoveryFromNotice"
+    />
   </main>
 </template>
 

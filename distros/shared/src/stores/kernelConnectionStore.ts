@@ -28,6 +28,7 @@ export const useKernelConnectionStore = defineStore('kernelConnection', {
     busy: false,
     initialized: false,
     wasHealthy: false as boolean,
+    statusRevision: 0,
   }),
 
   getters: {
@@ -106,6 +107,7 @@ export const useKernelConnectionStore = defineStore('kernelConnection', {
   actions: {
     applyStatus(status: KernelConnectionStatus) {
       const prevHealthy = this.wasHealthy
+      this.statusRevision += 1
       this.status = status
       this.wasHealthy = status.healthy
       if (prevHealthy && !status.healthy) {
@@ -115,14 +117,19 @@ export const useKernelConnectionStore = defineStore('kernelConnection', {
     },
 
     async refresh() {
+      const revision = ++this.statusRevision
       try {
         const status = await getKernelConnectionStatus()
+        if (revision !== this.statusRevision)
+          return
         this.applyStatus(status)
         if (status.healthy) {
           this.lastError = null
         }
       }
       catch (err) {
+        if (revision !== this.statusRevision)
+          return
         console.warn('[kernelConnection] refresh failed', err)
         this.status = null
         this.wasHealthy = false
@@ -135,9 +142,10 @@ export const useKernelConnectionStore = defineStore('kernelConnection', {
       }
       this.initialized = true
       this.phase = 'checking'
+      // Subscribe before reading the snapshot so a fast startup cannot fall between them.
+      await this.bindEvents()
       await this.refresh()
       this.phase = 'ready'
-      await this.bindEvents()
     },
 
     async bindEvents() {
@@ -156,10 +164,15 @@ export const useKernelConnectionStore = defineStore('kernelConnection', {
         'kernel:upstream_lost',
         'kernel:reconnected',
       ] as const) {
-        const unlisten = await listen<KernelConnectionStatus>(event, (e) => {
-          handler(e.payload)
-        })
-        unlistenFns.push(unlisten)
+        try {
+          const unlisten = await listen<KernelConnectionStatus>(event, (e) => {
+            handler(e.payload)
+          })
+          unlistenFns.push(unlisten)
+        }
+        catch (err) {
+          console.warn('[kernelConnection] could not listen for', event, err)
+        }
       }
     },
 

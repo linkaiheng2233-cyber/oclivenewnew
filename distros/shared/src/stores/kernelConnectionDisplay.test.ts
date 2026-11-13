@@ -1,7 +1,11 @@
 import type { KernelConnectionStatus } from '@oclive/shared/api/kernel'
 import { createPinia, setActivePinia } from 'pinia'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useKernelConnectionStore } from './kernelConnectionStore'
+
+const mocks = vi.hoisted(() => ({ getStatus: vi.fn(), listen: vi.fn() }))
+vi.mock('@oclive/shared/api/kernel', () => ({ getKernelConnectionStatus: mocks.getStatus, reconnectKernel: vi.fn() }))
+vi.mock('@tauri-apps/api/event', () => ({ listen: mocks.listen }))
 
 function status(
   partial: Partial<KernelConnectionStatus> & Pick<KernelConnectionStatus, 'mode' | 'healthy'>,
@@ -50,5 +54,50 @@ describe('kernelConnectionStore display', () => {
     store.applyStatus(status({ mode: 'offline', healthy: false }))
     expect(store.canReconnect).toBe(true)
     expect(store.alreadyConnected).toBe(false)
+  })
+})
+
+describe('kernel connection during startup', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.resetAllMocks()
+    mocks.listen.mockResolvedValue(() => {})
+  })
+
+  afterEach(() => useKernelConnectionStore().teardownEvents())
+
+  it('keeps the ready event emitted while the initial probe returns an older snapshot', async () => {
+    let onStatus: ((event: { payload: KernelConnectionStatus }) => void) | undefined
+    mocks.listen.mockImplementation(async (event: string, handler: typeof onStatus) => {
+      if (event === 'kernel:status_changed')
+        onStatus = handler
+      return () => {}
+    })
+    mocks.getStatus.mockImplementationOnce(async () => {
+      onStatus?.({ payload: status({ mode: 'spawned', healthy: true }) })
+      return status({ mode: 'reconnecting', healthy: false })
+    })
+
+    const store = useKernelConnectionStore()
+    await store.init()
+
+    expect(store.phase).toBe('ready')
+    expect(store.alreadyConnected).toBe(true)
+    expect(store.display.ok).toBe(true)
+  })
+
+  it('still reads native status if event registration fails', async () => {
+    mocks.listen.mockRejectedValueOnce(new Error('events unavailable'))
+    mocks.getStatus.mockResolvedValueOnce(status({ mode: 'spawned', healthy: true }))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const store = useKernelConnectionStore()
+      await store.init()
+      expect(store.alreadyConnected).toBe(true)
+      expect(warn).toHaveBeenCalledOnce()
+    }
+    finally {
+      warn.mockRestore()
+    }
   })
 })
