@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- **Chat Pro Windows EXE upgrades and uninstall.** The installer checks the desktop executable, kernel and related files at the target path before removing the previous version and before writing the new version. If a file remains locked, it identifies the file and offers a retry. For uninstall-first upgrades it runs the old uninstaller from a temporary directory so the original file can be removed. A normal uninstall clears the recorded install path and an empty model directory. The existing uninstall option still controls AppData retention.
+
 - **Chat Pro connection status on startup.** The app subscribes to kernel connection events before reading its status. An older probe cannot overwrite a newer event, so the role library can load recent conversations when the kernel is ready.
 - **Retry after a model failure in Chat Pro.** The notice and its technical details appear above the conversation so Send stays clickable. The details identify timeouts when an Ollama streaming request times out.
 - **Chat Pro Windows startup diagnostics.** When Application Control blocks the kernel process (Win32 4551), startup and reconnect details identify the block and explain which build can be used. The original error and executable path remain available.

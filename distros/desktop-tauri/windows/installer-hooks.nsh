@@ -4,8 +4,11 @@
 
 Var OCLiveDesktopShortcutPath
 Var OCLiveShortcutIconPath
-Var OCLiveUninstallLog
-Var OCLiveUninstallLogHandle
+Var OCLiveMaintenanceLog
+Var OCLiveMaintenanceLogHandle
+Var OCLiveFileCheckPath
+Var OCLiveFileCheckError
+Var OCLiveFileCheckWaits
 Var OCLiveUninstallView
 Var OCLiveOwnedUninstallEntry
 
@@ -71,21 +74,110 @@ FunctionEnd
 !macroend
 
 ; Log outside the installation and optional user-data directories.
-!macro OCLIVE_UNINSTALL_TRACE Message
+!macro OCLIVE_MAINTENANCE_TRACE Message
   DetailPrint "${Message}"
   ClearErrors
-  FileOpen $OCLiveUninstallLogHandle "$OCLiveUninstallLog" a
+  FileOpen $OCLiveMaintenanceLogHandle "$OCLiveMaintenanceLog" a
   ${IfNot} ${Errors}
-    FileSeek $OCLiveUninstallLogHandle 0 END
-    FileWrite $OCLiveUninstallLogHandle "${Message}$\r$\n"
-    FileClose $OCLiveUninstallLogHandle
+    FileSeek $OCLiveMaintenanceLogHandle 0 END
+    FileWriteUTF16LE /BOM $OCLiveMaintenanceLogHandle "${Message}$\r$\n"
+    FileClose $OCLiveMaintenanceLogHandle
   ${EndIf}
   ClearErrors
 !macroend
 
+Function OCLiveStartInstallLog
+  Push $0
+  ${If} $OCLiveMaintenanceLog == ""
+    System::Call 'kernel32::GetCurrentProcessId() i.r0'
+    StrCpy $OCLiveMaintenanceLog "$TEMP\OCLive-ChatPro-install-$0.log"
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro install started (version ${VERSION}, process $0)."
+  ${EndIf}
+  Pop $0
+FunctionEnd
+
+!macro OCLIVE_INSTALL_STOP Message
+  !insertmacro OCLIVE_MAINTENANCE_TRACE "Install stopped: ${Message}"
+  ${If} ${Silent}
+  ${OrIf} $PassiveMode = 1
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+  MessageBox MB_OK|MB_ICONEXCLAMATION "${Message}$\r$\nDiagnostic log: $OCLiveMaintenanceLog" /SD IDOK
+  Abort
+!macroend
+
+; Request write/delete access without writing or renaming the file. An executable
+; mapped by a process can deny this even when its original parent has exited.
+!macro OCLIVE_DEFINE_FILE_CHECK Prefix
+Function ${Prefix}OCLiveCheckInstallFile
+  Push $0
+  Push $1
+  StrCpy $0 "$OCLiveFileCheckPath"
+  System::Call 'kernel32::CreateFileW(w r0, i 0x40010000, i 7, p 0, i 3, i 0x80, p 0) p.r1 ?e'
+  Pop $OCLiveFileCheckError
+  ${If} $1 P<> -1
+    System::Call 'kernel32::CloseHandle(p r1)'
+    StrCpy $OCLiveFileCheckError 0
+  ${ElseIf} $OCLiveFileCheckError = 2 ; ERROR_FILE_NOT_FOUND
+  ${OrIf} $OCLiveFileCheckError = 3 ; ERROR_PATH_NOT_FOUND
+    StrCpy $OCLiveFileCheckError 0
+  ${EndIf}
+  Pop $1
+  Pop $0
+FunctionEnd
+!macroend
+
+!insertmacro OCLIVE_DEFINE_FILE_CHECK ""
+!insertmacro OCLIVE_DEFINE_FILE_CHECK "un."
+
+!macro OCLIVE_CHECK_INSTALL_FILE Prefix Path
+  ${If} $OCLiveFileCheckError = 0
+    StrCpy $OCLiveFileCheckPath "${Path}"
+    Call ${Prefix}OCLiveCheckInstallFile
+  ${EndIf}
+!macroend
+
+; Guard both maintenance choices and the final destination, including /D paths.
+; Never terminate processes by executable name. Retry also rechecks every file.
+!macro OCLIVE_REQUIRE_INSTALL_FILES Prefix Directory CheckUninstaller Stage
+  !define OCLIVE_FILE_CHECK_ID ${__LINE__}
+  oclive_file_check_retry_${OCLIVE_FILE_CHECK_ID}:
+    StrCpy $OCLiveFileCheckWaits 0
+  oclive_file_check_poll_${OCLIVE_FILE_CHECK_ID}:
+    StrCpy $OCLiveFileCheckError 0
+    !insertmacro OCLIVE_CHECK_INSTALL_FILE "${Prefix}" "${Directory}\resources\oclive-kernel-server.exe"
+    !insertmacro OCLIVE_CHECK_INSTALL_FILE "${Prefix}" "${Directory}\${MAINBINARYNAME}.exe"
+    !insertmacro OCLIVE_CHECK_INSTALL_FILE "${Prefix}" "${Directory}\resources\oclive-kernel-server.oclive-manifest.json"
+    !if "${CheckUninstaller}" == "1"
+      !insertmacro OCLIVE_CHECK_INSTALL_FILE "${Prefix}" "${Directory}\uninstall.exe"
+    !endif
+    ${If} $OCLiveFileCheckError = 0
+      Goto oclive_file_check_done_${OCLIVE_FILE_CHECK_ID}
+    ${EndIf}
+    ${If} $OCLiveFileCheckError = 32 ; ERROR_SHARING_VIOLATION
+    ${OrIf} $OCLiveFileCheckError = 33 ; ERROR_LOCK_VIOLATION
+      ${If} $OCLiveFileCheckWaits < 8
+        IntOp $OCLiveFileCheckWaits $OCLiveFileCheckWaits + 1
+        Sleep 250
+        Goto oclive_file_check_poll_${OCLIVE_FILE_CHECK_ID}
+      ${EndIf}
+    ${EndIf}
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro maintenance blocked ${Stage} (Windows error $OCLiveFileCheckError): $OCLiveFileCheckPath"
+    ${If} ${Silent}
+    ${OrIf} $PassiveMode = 1
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Chat Pro stopped ${Stage}. Close Chat Pro and wait for its kernel to exit, or restart Windows. Then choose Retry.$\r$\n$\r$\n$OCLiveFileCheckPath$\r$\nWindows error: $OCLiveFileCheckError$\r$\nDiagnostic log: $OCLiveMaintenanceLog" /SD IDCANCEL IDRETRY oclive_file_check_retry_${OCLIVE_FILE_CHECK_ID}
+    Abort
+  oclive_file_check_done_${OCLIVE_FILE_CHECK_ID}:
+  !undef OCLIVE_FILE_CHECK_ID
+!macroend
+
 !macro OCLIVE_UNINSTALL_STOP Message
-  !insertmacro OCLIVE_UNINSTALL_TRACE "Uninstall stopped: ${Message}"
-  MessageBox MB_OK|MB_ICONEXCLAMATION "${Message}$\r$\nDiagnostic log: $OCLiveUninstallLog" /SD IDOK
+  !insertmacro OCLIVE_MAINTENANCE_TRACE "Uninstall stopped: ${Message}"
+  MessageBox MB_OK|MB_ICONEXCLAMATION "${Message}$\r$\nDiagnostic log: $OCLiveMaintenanceLog" /SD IDOK
   SetErrorLevel 2
   Quit
 !macroend
@@ -102,8 +194,8 @@ Function un.OCLiveTraceUninstallIdentity
   Push $8
   Push $9
   System::Call 'kernel32::GetCurrentProcessId() i.r0'
-  StrCpy $OCLiveUninstallLog "$TEMP\OCLive-ChatPro-uninstall-$0.log"
-  !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall started (version ${VERSION}, process $0, process pointer bytes ${NSIS_PTR_SIZE}, target ${ARCH}, update $UpdateMode)."
+  StrCpy $OCLiveMaintenanceLog "$TEMP\OCLive-ChatPro-uninstall-$0.log"
+  !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall started (version ${VERSION}, process $0, process pointer bytes ${NSIS_PTR_SIZE}, target ${ARCH}, update $UpdateMode)."
   StrCpy $1 unavailable
   System::Call 'kernel32::ProcessIdToSessionId(i r0, *i .r3) i.r5'
   ${If} $5 == "1"
@@ -155,7 +247,7 @@ Function un.OCLiveTraceUninstallIdentity
     ${EndIf}
     System::Call 'kernel32::CloseHandle(p r4)'
   ${EndIf}
-  !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall identity (session $1, process elevated $0, binary SID SHA-256 $2)."
+  !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall identity (session $1, process elevated $0, binary SID SHA-256 $2)."
   Pop $9
   Pop $8
   Pop $7
@@ -199,7 +291,7 @@ Function un.OCLiveOpenUninstallRegistration
   ${If} $4 P<> 0
     StrCpy $8 1
   ${EndIf}
-  !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall registry root (RegOpenCurrentUser result $0, view $OCLiveUninstallView, handle present $8)."
+  !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall registry root (RegOpenCurrentUser result $0, view $OCLiveUninstallView, handle present $8)."
   ${If} $0 == "0"
   ${AndIf} $4 P<> 0
     StrCpy $3 "${UNINSTKEY}"
@@ -210,7 +302,7 @@ Function un.OCLiveOpenUninstallRegistration
     ${If} $9 P<> 0
       StrCpy $8 1
     ${EndIf}
-    !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall registry lookup (HKCU current user, key $3, access $1, RegOpenKeyExW result $0, handle present $8)."
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall registry lookup (HKCU current user, key $3, access $1, RegOpenKeyExW result $0, handle present $8)."
     ${If} $0 == "0"
     ${AndIf} $9 P<> 0
       StrCpy $8 0
@@ -221,13 +313,13 @@ Function un.OCLiveOpenUninstallRegistration
           StrCpy $8 1
         ${EndIf}
       ${EndIf}
-      !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall path check (RegGetValueW result $7, matches $8)."
+      !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall path check (RegGetValueW result $7, matches $8)."
       !insertmacro OCLIVE_READ_UNINSTALL_STRING 'w "DisplayVersion"'
       ${If} $7 == "0"
       ${AndIf} $6 == "${VERSION}"
         StrCpy $2 $8
       ${EndIf}
-      !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall ownership check (version RegGetValueW result $7, path and version match $2)."
+      !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall ownership check (version RegGetValueW result $7, path and version match $2)."
       System::Call 'advapi32::RegCloseKey(p r9)'
     ${ElseIf} $0 == "0"
       StrCpy $0 13 ; ERROR_INVALID_DATA: success without a key handle.
@@ -243,7 +335,7 @@ Function un.OCLiveOpenUninstallRegistration
     ${If} $9 P<> 0
       StrCpy $8 1
     ${EndIf}
-    !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall predefined HKCU comparison (result $5, handle present $8)."
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall predefined HKCU comparison (result $5, handle present $8)."
     ${If} $5 == "0"
     ${AndIf} $9 P<> 0
       System::Call 'advapi32::RegCloseKey(p r9)'
@@ -254,7 +346,7 @@ Function un.OCLiveOpenUninstallRegistration
     ${IfNot} ${Errors}
       StrCpy $8 1
     ${EndIf}
-    !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall NSIS registry comparison (UninstallString readable $8)."
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall NSIS registry comparison (UninstallString readable $8)."
     ${If} $0 == "2"
     ${OrIf} $0 == "3"
       ${If} $8 = 1
@@ -298,7 +390,7 @@ Function un.OCLiveMatchRecordedInstallPath
     StrCpy $0 -1
     StrCpy $7 "${MANUPRODUCTKEY}"
     System::Call 'advapi32::RegOpenKeyExW(p r4, w r7, i 0, i r3, *p .r9) i.r0'
-    !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall recorded path lookup (HKCU current user, key ${MANUPRODUCTKEY}, result $0)."
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall recorded path lookup (HKCU current user, key ${MANUPRODUCTKEY}, result $0)."
     ${If} $0 == "0"
     ${AndIf} $9 P<> 0
       !insertmacro OCLIVE_READ_UNINSTALL_STRING "p 0"
@@ -306,7 +398,7 @@ Function un.OCLiveMatchRecordedInstallPath
       ${AndIf} $6 == "$INSTDIR"
         StrCpy $2 1
       ${EndIf}
-      !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall recorded path check (RegGetValueW result $7, matches $2)."
+      !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall recorded path check (RegGetValueW result $7, matches $2)."
       System::Call 'advapi32::RegCloseKey(p r9)'
     ${EndIf}
     System::Call 'advapi32::RegCloseKey(p r4)'
@@ -330,7 +422,7 @@ Function un.OCLiveDeleteUninstallRegistration
     System::Call 'advapi32::RegDeleteKeyExW(p r4, w r3, i r1, i 0) i.r0'
     System::Call 'advapi32::RegCloseKey(p r4)'
   ${Else}
-    !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall removal could not open current user root (result $0)."
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall removal could not open current user root (result $0)."
     StrCpy $0 13
   ${EndIf}
   Pop $4
@@ -350,13 +442,13 @@ FunctionEnd
     StrCpy $OCLiveOwnedUninstallEntry 0
     ; DELETE | KEY_QUERY_VALUE in the same registry view as the installer.
     !insertmacro OCLIVE_OPEN_UNINSTALL_REGISTRATION 0x10001
-    !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall registration preflight (HKCU result $0, access and view $1)."
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall registration preflight (HKCU result $0, access and view $1)."
     ${If} $0 == "0"
       ${If} $2 <> 1
         !insertmacro OCLIVE_UNINSTALL_STOP "The Installed apps entry belongs to a different Chat Pro installation or version. Open its registered uninstaller."
       ${EndIf}
       StrCpy $OCLiveOwnedUninstallEntry 1
-      !insertmacro OCLIVE_UNINSTALL_TRACE "Current account owns the matching Installed apps entry."
+      !insertmacro OCLIVE_MAINTENANCE_TRACE "Current account owns the matching Installed apps entry."
     ${ElseIf} $0 == "2"
     ${OrIf} $0 == "3"
       ; Tauri records the path separately. Require this evidence if the entry
@@ -365,7 +457,7 @@ FunctionEnd
       ${If} $2 <> 1
         !insertmacro OCLIVE_UNINSTALL_STOP "Windows could not verify the Chat Pro installation record for this path. The original uninstaller is still available for retry."
       ${EndIf}
-      !insertmacro OCLIVE_UNINSTALL_TRACE "Installed apps entry absent. Current account owns the recorded installation path."
+      !insertmacro OCLIVE_MAINTENANCE_TRACE "Installed apps entry absent. Current account owns the recorded installation path."
     ${Else}
       !insertmacro OCLIVE_UNINSTALL_STOP "Windows could not verify the Chat Pro entry for removal (registry result $0). The original uninstaller is still available for retry."
     ${EndIf}
@@ -384,8 +476,12 @@ FunctionEnd
   ${If} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
     !insertmacro OCLIVE_UNINSTALL_STOP "The Chat Pro executable is still present. Close Chat Pro and retry the uninstaller."
   ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\resources\oclive-kernel-server.exe"
+  ${OrIf} ${FileExists} "$INSTDIR\resources\oclive-kernel-server.oclive-manifest.json"
+    !insertmacro OCLIVE_UNINSTALL_STOP "The Chat Pro kernel files are still present. Close Chat Pro and retry the uninstaller."
+  ${EndIf}
   !insertmacro OCLIVE_OPEN_UNINSTALL_REGISTRATION 0x10001
-  !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall registration before removal (HKCU result $0)."
+  !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall registration before removal (HKCU result $0)."
   ${If} $0 == "0"
     ${If} $2 <> 1
     ${OrIf} $OCLiveOwnedUninstallEntry <> 1
@@ -393,10 +489,10 @@ FunctionEnd
     ${EndIf}
     StrCpy $1 $OCLiveUninstallView
     Call un.OCLiveDeleteUninstallRegistration
-    !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall registration removal (HKCU result $0, view $1)."
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall registration removal (HKCU result $0, view $1)."
     !insertmacro OCLIVE_OPEN_UNINSTALL_REGISTRATION 0x0001
   ${EndIf}
-  !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall registration verification (HKCU result $0)."
+  !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall registration verification (HKCU result $0)."
   ${If} $0 != "2"
   ${AndIf} $0 != "3"
     !insertmacro OCLIVE_UNINSTALL_STOP "Windows could not verify removal of the Chat Pro entry (registry result $0). The original uninstaller is still available for retry."
@@ -412,20 +508,35 @@ FunctionEnd
     Push $1
     Push $2
     !insertmacro OCLIVE_OPEN_UNINSTALL_REGISTRATION 0x0001
-    !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall registration before uninstaller cleanup (HKCU result $0)."
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall registration before uninstaller cleanup (HKCU result $0)."
     ${If} $0 != "2"
     ${AndIf} $0 != "3"
       !insertmacro OCLIVE_UNINSTALL_STOP "The Chat Pro entry could not be confirmed absent. The original uninstaller is still available."
     ${EndIf}
     ${If} $UpdateMode = 1
-      !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall completed for update. The installer will replace the uninstaller."
+      !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall completed for update. The installer will replace the uninstaller."
     ${Else}
       Delete "$INSTDIR\uninstall.exe"
       ${If} ${FileExists} "$INSTDIR\uninstall.exe"
         !insertmacro OCLIVE_UNINSTALL_STOP "The Installed apps entry is gone. Windows could not remove the remaining uninstaller file."
       ${EndIf}
+      ; Remove the installed-path values separately from the optional user data.
+      ; Keep an unrelated registration and any user files in models intact.
+      ReadRegStr $0 HKCU "${MANUPRODUCTKEY}" ""
+      ${If} $0 == "$INSTDIR"
+        DeleteRegValue HKCU "${MANUPRODUCTKEY}" "Installer Language"
+        DeleteRegValue HKCU "${MANUPRODUCTKEY}" ""
+        ReadRegStr $0 HKCU "${MANUPRODUCTKEY}" ""
+        ${If} $0 == "$INSTDIR"
+          !insertmacro OCLIVE_UNINSTALL_STOP "Windows could not clear the recorded Chat Pro installation path."
+        ${EndIf}
+        DeleteRegKey /ifempty HKCU "${MANUPRODUCTKEY}"
+        DeleteRegKey /ifempty HKCU "${MANUKEY}"
+        !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro recorded install path removed."
+      ${EndIf}
+      RMDir "$INSTDIR\models"
       RMDir "$INSTDIR"
-      !insertmacro OCLIVE_UNINSTALL_TRACE "Chat Pro uninstall completed."
+      !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro uninstall completed."
     ${EndIf}
     Pop $2
     Pop $1

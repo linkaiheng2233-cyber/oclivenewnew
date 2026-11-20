@@ -4,7 +4,7 @@
 
 [中文](../../creator-docs/getting-started/PROJECT_CURRENT_STATUS.md)
 
-**Snapshot date**: 2026-11-14. Update when versions or delivery status change; editing this page does not create new runtime verification.
+**Snapshot date**: 2026-11-20. Update when versions or delivery status change; editing this page does not create new runtime verification.
 
 ---
 
@@ -12,8 +12,8 @@
 
 | Item | Value |
 |------|--------|
-| Desktop app semver | **0.6.0-rc.15** ([package.json](../../package.json), [Tauri config](../../distros/desktop-tauri/tauri.conf.json), [desktop manifest](../../distros/desktop-tauri/Cargo.toml) agree, for internal testing) |
-| Windows MSI numeric version | **0.6.0.15**, mapped to the desktop candidate independently of CLI/kernel versions |
+| Desktop app semver | **0.6.0-rc.16** ([package.json](../../package.json), [Tauri config](../../distros/desktop-tauri/tauri.conf.json), [desktop manifest](../../distros/desktop-tauri/Cargo.toml) agree, for internal testing) |
+| Windows MSI numeric version | **0.6.0.16**, mapped to the desktop candidate independently of CLI/kernel versions |
 | CLI / runtime / validation | **0.1.0 / 0.2.0 / 0.1.0**; [CLI](../../kernel/crates/oclive-cli/Cargo.toml), [runtime](../../kernel/crates/oclive_kernel_runtime/Cargo.toml), [validation](../../kernel/crates/oclive_validation/Cargo.toml) manifests |
 | Default HTTP API (`--api`) | `http://127.0.0.1:8420` (`GET /health` is public for readiness; all other routes require `OCLIVE_API_TOKEN` by default) |
 | User-visible change log | **[CHANGELOG.en.md](../../CHANGELOG.en.md)** (English) · **[CHANGELOG.md](../../CHANGELOG.md)** (Chinese; keep both in sync for each entry) |
@@ -21,6 +21,8 @@
 ---
 
 ## What this repo (`oclivenewnew`) delivers
+
+- **2026-11-20 rc.15 standard-user report and rc.16 source.** The rc.14 kernel was still running in the target directory. The rc.15 installer stopped after writing some files. The rc.16 changes address the EXE upgrade preflight, where the previous uninstaller runs, and cleanup of the recorded install path. Same-path upgrades, uninstall, and history retention under a standard account require results from the new installed candidate.
 
 - **2026-11-14 rc.15 internal candidate.** Includes fixes from `47b9a699` for startup connection status, model-timeout diagnostics and chat retry. On the development PC, an isolated run with a real 7B model covered continued chat after database restoration, retry after a timeout, first chat in the default scene and memory across conversations. The internal candidate is unsigned. Independent acceptance follows the actual installed artifacts and the test machine's report.
 

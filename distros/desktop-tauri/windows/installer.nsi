@@ -2,9 +2,10 @@
 ; Original template by the Tauri Programme within The Commons Conservancy.
 ; Pinned upstream: tauri-cli-v2.11.4, crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi
 ; https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.11.4/crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi
-; Chat Pro defers current-user registry removal and uninstaller deletion to its hooks.
+; Chat Pro checks installed files before maintenance and defers registry cleanup to its hooks.
 
 Unicode true
+AllowSkipFiles off
 ManifestDPIAware true
 ; Add in `dpiAwareness` `PerMonitorV2` to manifest for Windows 10 1607+ (note this should not affect lower versions since they should be able to ignore this and pick up `dpiAware` `true` set by `ManifestDPIAware true`)
 ; Currently undocumented on NSIS's website but is in the Docs folder of source tree, see
@@ -351,6 +352,31 @@ Function PageLeaveReinstall
   ${EndIf}
 
   reinst_uninstall:
+    ${If} $WixMode <> 1
+      ReadRegStr $4 SHCTX "${MANUPRODUCTKEY}" ""
+      ReadRegStr $R1 SHCTX "${UNINSTKEY}" "UninstallString"
+      !ifmacrodef OCLIVE_REQUIRE_INSTALL_FILES
+        Call OCLiveStartInstallLog
+        ${If} $4 == ""
+          !insertmacro OCLIVE_INSTALL_STOP "Chat Pro could not verify the previous installation path. Go back and choose Do not uninstall to repair the existing installation."
+        ${EndIf}
+        ${If} $R1 != "$\"$4\uninstall.exe$\""
+        ${AndIf} $R1 != "$4\uninstall.exe"
+          !insertmacro OCLIVE_INSTALL_STOP "The previous uninstaller registration and installation path do not match. Go back and choose Do not uninstall to repair the existing installation."
+        ${EndIf}
+        !insertmacro OCLIVE_REQUIRE_INSTALL_FILES "" "$4" "1" "before removing the previous version"
+        ; _?= suppresses the uninstaller's normal temporary copy. Make our
+        ; own copy so ExecWait can report the real result and the old
+        ; uninstaller can remove its original file.
+        InitPluginsDir
+        ClearErrors
+        CopyFiles /SILENT "$4\uninstall.exe" "$PLUGINSDIR"
+        ${If} ${Errors}
+          !insertmacro OCLIVE_INSTALL_STOP "Chat Pro could not prepare the previous uninstaller. Go back and choose Do not uninstall to repair the existing installation."
+        ${EndIf}
+        StrCpy $R1 "$\"$PLUGINSDIR\uninstall.exe$\""
+      !endif
+    ${EndIf}
     HideWindow
     ClearErrors
 
@@ -358,8 +384,6 @@ Function PageLeaveReinstall
       ReadRegStr $R1 HKLM "$R6" "UninstallString"
       ExecWait '$R1' $0
     ${Else}
-      ReadRegStr $4 SHCTX "${MANUPRODUCTKEY}" ""
-      ReadRegStr $R1 SHCTX "${UNINSTKEY}" "UninstallString"
       ${IfThen} $UpdateMode = 1 ${|} StrCpy $R1 "$R1 /UPDATE" ${|} ; append /UPDATE
       ${IfThen} $PassiveMode = 1 ${|} StrCpy $R1 "$R1 /P" ${|} ; append /P
       StrCpy $R1 "$R1 _?=$4" ; append uninstall directory
@@ -369,9 +393,19 @@ Function PageLeaveReinstall
     BringToFront
 
     ${IfThen} ${Errors} ${|} StrCpy $0 2 ${|} ; ExecWait failed, set fake exit code
+    !ifmacrodef OCLIVE_MAINTENANCE_TRACE
+      ${If} $WixMode <> 1
+        !insertmacro OCLIVE_MAINTENANCE_TRACE "Previous Chat Pro uninstaller returned $0 for $4."
+      ${EndIf}
+    !endif
 
+    StrCpy $R7 "$INSTDIR"
+    ${If} $WixMode <> 1
+    ${AndIf} $4 != ""
+      StrCpy $R7 "$4"
+    ${EndIf}
     ${If} $0 <> 0
-    ${OrIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    ${OrIf} ${FileExists} "$R7\${MAINBINARYNAME}.exe"
       ; User cancelled wix uninstaller? return to select un/reinstall page
       ${If} $WixMode = 1
       ${AndIf} $0 = 1602
@@ -642,18 +676,19 @@ Section WebView2
 SectionEnd
 
 Section Install
+  !ifmacrodef OCLIVE_REQUIRE_INSTALL_FILES
+    Call OCLiveStartInstallLog
+    !insertmacro OCLIVE_REQUIRE_INSTALL_FILES "" "$INSTDIR" "1" "before writing the new version"
+  !else
+    !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  !endif
   SetOutPath $INSTDIR
 
   !ifmacrodef NSIS_HOOK_PREINSTALL
     !insertmacro NSIS_HOOK_PREINSTALL
   !endif
 
-  !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
-
-  ; Copy main executable
-  File "${MAINBINARYSRCPATH}"
-
-  ; Copy resources
+  ; Copy resources before publishing the new main executable.
   {{#each resources_dirs}}
     CreateDirectory "$INSTDIR\\{{this}}"
   {{/each}}
@@ -665,6 +700,9 @@ Section Install
   {{#each binaries}}
     File /a "/oname={{this}}" "{{no-escape @key}}"
   {{/each}}
+
+  ; Copy main executable
+  File "${MAINBINARYSRCPATH}"
 
   ; Create file associations
   {{#each file_associations as |association| ~}}
@@ -682,7 +720,13 @@ Section Install
   {{/each}}
 
   ; Create uninstaller
+  ClearErrors
   WriteUninstaller "$INSTDIR\uninstall.exe"
+  !ifmacrodef OCLIVE_INSTALL_STOP
+    ${If} ${Errors}
+      !insertmacro OCLIVE_INSTALL_STOP "Chat Pro could not write its uninstaller. Check access to the installation path and then run setup again."
+    ${EndIf}
+  !endif
 
   ; Save $INSTDIR in registry for future installations
   WriteRegStr SHCTX "${MANUPRODUCTKEY}" "" $INSTDIR
@@ -785,7 +829,11 @@ Section Uninstall
     !insertmacro NSIS_HOOK_PREUNINSTALL
   !endif
 
-  !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  !ifmacrodef OCLIVE_REQUIRE_INSTALL_FILES
+    !insertmacro OCLIVE_REQUIRE_INSTALL_FILES "un." "$INSTDIR" "0" "before uninstalling"
+  !else
+    !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  !endif
 
   ; Delete the app directory and its content from disk
   ; Copy main executable
@@ -895,19 +943,6 @@ Section Uninstall
 
   !ifmacrodef NSIS_HOOK_POSTUNINSTALL
     !insertmacro NSIS_HOOK_POSTUNINSTALL
-  !endif
-
-  !if "${INSTALLMODE}" == "currentUser"
-    ${If} $DeleteAppDataCheckboxState = 1
-    ${AndIf} $UpdateMode <> 1
-      ; Keep the recorded path available while the original uninstaller may
-      ; still need to be retried after its Installed apps entry was removed.
-      ReadRegStr $0 HKCU "${MANUPRODUCTKEY}" ""
-      ${If} $0 == "$INSTDIR"
-        DeleteRegKey HKCU "${MANUPRODUCTKEY}"
-        DeleteRegKey /ifempty HKCU "${MANUKEY}"
-      ${EndIf}
-    ${EndIf}
   !endif
 
   ; Auto close if passive mode or updating
