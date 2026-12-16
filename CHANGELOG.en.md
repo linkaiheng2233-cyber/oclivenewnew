@@ -6,7 +6,11 @@
 
 ### Fixed
 
-- **Chat Pro Windows EXE upgrades and uninstall.** The installer checks the desktop executable, kernel and related files at the target path before removing the previous version and before writing the new version. If a file remains locked, it identifies the file and offers a retry. For uninstall-first upgrades it runs the old uninstaller from a temporary directory so the original file can be removed. A normal uninstall clears the recorded install path and an empty model directory. The existing uninstall option still controls AppData retention.
+- **Chat Pro on smaller screens.** The character panel opens on demand in narrow windows. Model actions stay below the scrolling form. Setup, notifications and settings navigation leave more room for chat and keyboard controls.
+- **Chat Pro local connections.** A saved Ollama endpoint takes priority over the launch environment and the built-in default. Clearing the override restores the inherited endpoint. Retry diagnostics retain the previous failure during cooldown.
+- **Chat Pro EXE maintenance.** The optional uninstall cleanup targets only this user's WebView data. Maintenance logs distinguish retries, completion and cleanup outcomes.
+
+- **Chat Pro Windows EXE upgrades and uninstall.** The installer checks the desktop executable, kernel and related files at the target path before removing the previous version and before writing the new version. If a file remains locked, it identifies the file and offers a retry. For uninstall-first upgrades it runs the old uninstaller from a temporary directory so the original file can be removed. A normal uninstall clears the recorded install path and an empty model directory.
 
 - **Chat Pro connection status on startup.** The app subscribes to kernel connection events before reading its status. An older probe cannot overwrite a newer event, so the role library can load recent conversations when the kernel is ready.
 - **Retry after a model failure in Chat Pro.** The notice and its technical details appear above the conversation so Send stays clickable. The details identify timeouts when an Ollama streaming request times out.
