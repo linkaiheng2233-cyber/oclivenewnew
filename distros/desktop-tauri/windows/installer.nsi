@@ -316,6 +316,7 @@ Function PageReinstallUpdateSelection
 FunctionEnd
 Function PageLeaveReinstall
   ${NSD_GetState} $R2 $R1
+  Call OCLiveStartInstallLog
 
   ; If migrating from Wix, always uninstall
   ${If} $WixMode = 1
@@ -352,6 +353,7 @@ Function PageLeaveReinstall
   ${EndIf}
 
   reinst_uninstall:
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Maintenance selected: uninstall-first."
     ${If} $WixMode <> 1
       ReadRegStr $4 SHCTX "${MANUPRODUCTKEY}" ""
       ReadRegStr $R1 SHCTX "${UNINSTKEY}" "UninstallString"
@@ -395,7 +397,7 @@ Function PageLeaveReinstall
     ${IfThen} ${Errors} ${|} StrCpy $0 2 ${|} ; ExecWait failed, set fake exit code
     !ifmacrodef OCLIVE_MAINTENANCE_TRACE
       ${If} $WixMode <> 1
-        !insertmacro OCLIVE_MAINTENANCE_TRACE "Previous Chat Pro uninstaller returned $0 for $4."
+        !insertmacro OCLIVE_MAINTENANCE_TRACE "Previous Chat Pro uninstaller returned $0."
       ${EndIf}
     !endif
 
@@ -421,7 +423,9 @@ Function PageLeaveReinstall
       MessageBox MB_ICONEXCLAMATION "$(unableToUninstall)"
       Abort
     ${EndIf}
+    Return
   reinst_done:
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Maintenance selected: in-place (no previous uninstall)."
 FunctionEnd
 
 ; 5. Choose install directory page
@@ -490,7 +494,14 @@ Function un.ConfirmShow ; Add add a `Delete app data` check box
   IntOp $5 $5 / 96
   IntOp $6 $6 / 96
   IntOp $7 $7 / 96
-  System::Call 'user32::CreateWindowEx(i r3, w "${__NSD_CheckBox_CLASS}", w "$(deleteAppData)", i ${__NSD_CheckBox_STYLE}, i r4, i r5, i r6, i r7, p r1, i0, i0, i0) i .s'
+  ; The WebView profile is separate from the kernel's persistent user data.
+  System::Call 'kernel32::GetUserDefaultUILanguage() i .r8'
+  IntOp $8 $8 & 1023
+  StrCpy $9 "Clear WebView data (keep chats, roles and models)"
+  ${If} $8 = 4
+    StrCpy $9 "清除 WebView 浏览器数据（保留聊天、角色和模型）"
+  ${EndIf}
+  System::Call 'user32::CreateWindowEx(i r3, w "${__NSD_CheckBox_CLASS}", w r9, i ${__NSD_CheckBox_STYLE}, i r4, i r5, i r6, i r7, p r1, i0, i0, i0) i .s'
   Pop $DeleteAppDataCheckbox
   SendMessage $HWNDPARENT ${WM_GETFONT} 0 0 $1
   SendMessage $DeleteAppDataCheckbox ${WM_SETFONT} $1 1
@@ -791,6 +802,7 @@ Section Install
 SectionEnd
 
 Function .onInstSuccess
+  !insertmacro OCLIVE_MAINTENANCE_TRACE "Chat Pro install completed (version ${VERSION}, result 0)."
   ; Check for `/R` flag only in silent and passive installers because
   ; GUI installer has a toggle for the user to (re)start the app
   ${If} $PassiveMode = 1
@@ -804,6 +816,7 @@ Function .onInstSuccess
 FunctionEnd
 
 Function un.onInit
+  StrCpy $DeleteAppDataCheckboxState 0
   !insertmacro SetContext
 
   !if "${INSTALLMODE}" == "both"
@@ -921,8 +934,8 @@ Section Uninstall
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
   ${EndIf}
 
-  ; Delete app data if the checkbox is selected
-  ; and if not updating
+  ; Never remove the shared OCLive data root or unrelated bundle files.
+  !insertmacro OCLIVE_MAINTENANCE_TRACE "WebView cleanup selected=$DeleteAppDataCheckboxState. Shared user data retained."
   ${If} $DeleteAppDataCheckboxState = 1
   ${AndIf} $UpdateMode <> 1
     !if "${INSTALLMODE}" != "currentUser"
@@ -937,8 +950,17 @@ Section Uninstall
     !endif
 
     SetShellVarContext current
-    RmDir /r "$APPDATA\${BUNDLEID}"
-    RmDir /r "$LOCALAPPDATA\${BUNDLEID}"
+    ClearErrors
+    RmDir /r "$LOCALAPPDATA\${BUNDLEID}\EBWebView"
+    ${If} ${Errors}
+      !insertmacro OCLIVE_MAINTENANCE_TRACE "WebView cleanup incomplete."
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Some WebView data could not be removed. Close WebView and check the uninstall log." /SD IDOK
+    ${Else}
+      !insertmacro OCLIVE_MAINTENANCE_TRACE "WebView cleanup completed."
+    ${EndIf}
+    RMDir "$LOCALAPPDATA\${BUNDLEID}"
+  ${Else}
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "WebView cleanup skipped."
   ${EndIf}
 
   !ifmacrodef NSIS_HOOK_POSTUNINSTALL

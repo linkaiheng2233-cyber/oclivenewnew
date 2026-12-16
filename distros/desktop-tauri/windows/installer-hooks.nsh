@@ -169,9 +169,14 @@ FunctionEnd
       SetErrorLevel 2
       Quit
     ${EndIf}
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Chat Pro stopped ${Stage}. Close Chat Pro and wait for its kernel to exit, or restart Windows. Then choose Retry.$\r$\n$\r$\n$OCLiveFileCheckPath$\r$\nWindows error: $OCLiveFileCheckError$\r$\nDiagnostic log: $OCLiveMaintenanceLog" /SD IDCANCEL IDRETRY oclive_file_check_retry_${OCLIVE_FILE_CHECK_ID}
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Chat Pro stopped ${Stage}. Close Chat Pro and wait for its kernel to exit, or restart Windows. Then choose Retry.$\r$\n$\r$\n$OCLiveFileCheckPath$\r$\nWindows error: $OCLiveFileCheckError$\r$\nDiagnostic log: $OCLiveMaintenanceLog" /SD IDCANCEL IDRETRY oclive_file_check_manual_${OCLIVE_FILE_CHECK_ID}
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Maintenance cancelled ${Stage}."
     Abort
+  oclive_file_check_manual_${OCLIVE_FILE_CHECK_ID}:
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "Retry selected ${Stage}."
+    Goto oclive_file_check_retry_${OCLIVE_FILE_CHECK_ID}
   oclive_file_check_done_${OCLIVE_FILE_CHECK_ID}:
+    !insertmacro OCLIVE_MAINTENANCE_TRACE "File check passed ${Stage}."
   !undef OCLIVE_FILE_CHECK_ID
 !macroend
 
