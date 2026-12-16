@@ -691,33 +691,33 @@ function retrySettings(): void {
       <p v-if="providerTab === 'cloud' && cloudProbeNeedsSave" id="mm-probe-save-hint" class="mm-hint" role="status">
         {{ t('modelManager.probeNeedSave') }}
       </p>
-      <footer class="mm-footer">
-        <UiButton
-          size="sm"
-          variant="primary"
-          :disabled="saving || loading || !settingsReady || !!settingsLoadError"
-          @click="onSave"
-        >
-          {{ saving ? t("modelManager.saving") : t("modelManager.saveApply") }}
-        </UiButton>
-        <UiButton
-          v-if="providerTab === 'cloud'"
-          size="sm"
-          variant="ghost"
-          :disabled="probing || saving || loading || cloudProbeNeedsSave"
-          :aria-describedby="cloudProbeNeedsSave ? 'mm-probe-save-hint' : undefined"
-          @click="onProbeCloud"
-        >
-          {{
-            probing ? t("modelManager.probing") : t("modelManager.probeCloud")
-          }}
-        </UiButton>
-        <UiButton size="sm" variant="ghost" @click="emit('openSettings')">
-          {{ t("modelManager.openSettings") }}
-        </UiButton>
-      </footer>
     </template>
   </div>
+  <footer v-if="!loading && settingsReady" class="mm-footer">
+    <UiButton
+      size="sm"
+      variant="primary"
+      :disabled="saving || loading || !settingsReady || !!settingsLoadError"
+      @click="onSave"
+    >
+      {{ saving ? t("modelManager.saving") : t("modelManager.saveApply") }}
+    </UiButton>
+    <UiButton
+      v-if="providerTab === 'cloud'"
+      size="sm"
+      variant="ghost"
+      :disabled="probing || saving || loading || cloudProbeNeedsSave"
+      :aria-describedby="cloudProbeNeedsSave ? 'mm-probe-save-hint' : undefined"
+      @click="onProbeCloud"
+    >
+      {{
+        probing ? t("modelManager.probing") : t("modelManager.probeCloud")
+      }}
+    </UiButton>
+    <UiButton size="sm" variant="ghost" @click="emit('openSettings')">
+      {{ t("modelManager.openSettings") }}
+    </UiButton>
+  </footer>
 </template>
 
 <style scoped>

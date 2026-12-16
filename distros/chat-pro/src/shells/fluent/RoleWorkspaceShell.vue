@@ -21,7 +21,7 @@ import { useEasterEggSkin } from '@oclive/shared/composables/useEasterEggSkin'
 import { useModalFocusRestore } from '@oclive/shared/composables/useModalFocusRestore'
 import { useOcliveAppearance } from '@oclive/shared/composables/useOcliveAppearance'
 import { useUiStore } from '@oclive/shared/stores/uiStore'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ModelSetupGuide from '../../components/ModelSetupGuide.vue'
 import MumuFeatureIcon from '../../components/MumuFeatureIcon.vue'
 import { ModelManagerPanel, SettingsView } from '../../composables/useMainShell'
@@ -81,7 +81,27 @@ const {
 } = useRoleWorkspace(shell)
 const helpOpen = ref(false)
 const rolePanelOpen = ref(false)
+const rolePanel = ref<HTMLElement | null>(null)
+const roleOpener = ref<HTMLButtonElement | null>(null)
+function closeRolePanel() {
+  rolePanelOpen.value = false
+}
+useModalFocusRestore(rolePanelOpen, rolePanel, {
+  opener: roleOpener,
+  trapFocus: true,
+  onEscape: closeRolePanel,
+})
+// Keep the drawer breakpoint in sync with role-workspace.css.
+let narrowWorkspace: MediaQueryList | undefined
+onMounted(() => {
+  if (typeof window.matchMedia !== 'function')
+    return
+  narrowWorkspace = window.matchMedia('(max-width: 950px)')
+  narrowWorkspace.addEventListener('change', closeRolePanel)
+})
+onBeforeUnmount(() => narrowWorkspace?.removeEventListener('change', closeRolePanel))
 const browserFixture = import.meta.env.MODE === 'e2e'
+watch([page, activeChatKey, helpOpen, modelManagerOpen, settingsViewOpen, shortcutHelpOpen], closeRolePanel)
 const helpCard = ref<HTMLElement | null>(null)
 const helpOpener = ref<HTMLButtonElement | null>(null)
 const modelManagerPanel = ref<{ focus: () => void } | null>(null)
@@ -206,11 +226,14 @@ function openRecoveryFromNotice(): void {
       </nav>
 
       <section class="workspace-content">
-        <StartupWarningsBanner />
         <header class="workspace-header">
           <div>
-            <h1>{{ runtimeReady ? t('workspace.runtime', { name: roleName }) : t('workspace.library') }}</h1>
-            <p>{{ runtimeReady ? (roleStore.roleInfo.effectiveOllamaModel || t('workspace.noModel')) : t('workspace.libraryHint') }}</p>
+            <h1 :title="runtimeReady ? roleName : undefined">
+              {{ runtimeReady ? t('workspace.runtime', { name: roleName }) : t('workspace.library') }}
+            </h1>
+            <p :title="runtimeReady ? roleStore.roleInfo.effectiveOllamaModel : undefined">
+              {{ runtimeReady ? (roleStore.roleInfo.effectiveOllamaModel || t('workspace.noModel')) : t('workspace.libraryHint') }}
+            </p>
           </div>
           <div class="workspace-header-actions">
             <button
@@ -233,19 +256,7 @@ function openRecoveryFromNotice(): void {
           </div>
         </header>
 
-        <Toast
-          v-if="runtimeReady && !modelManagerOpen && !settingsViewOpen && !helpOpen && !shortcutHelpOpen"
-          class="workspace-toast"
-          inline
-          :show="toast.show"
-          :type="toast.type"
-          :message="toast.message"
-          :details="toast.details"
-          recovery-action
-          @open-recovery="openRecoveryFromNotice"
-        />
-        <ModelSetupGuide v-if="startupState === 'ready'" :role-id="roleStore.currentRoleId" :ready="runtimeReady && !blocked" @configure="openConnection" />
-
+        <Toast v-if="!modelManagerOpen && !settingsViewOpen && !helpOpen && !shortcutHelpOpen" v-bind="toast" class="workspace-toast" inline recovery-action @open-recovery="openRecoveryFromNotice" />
         <div v-if="startupState === 'loading'" class="workspace-empty" role="status">
           <p>{{ t('workspace.loading') }}</p>
         </div>
@@ -256,64 +267,73 @@ function openRecoveryFromNotice(): void {
           </button>
         </div>
         <RenderErrorBoundary v-else>
-          <ErrorNotice v-if="error" :error="error">
-            <button type="button" @click="error = null">
-              {{ t('workspace.close') }}
-            </button>
-          </ErrorNotice>
-          <ErrorNotice v-if="capabilityError && !error" :error="capabilityError" :summary="t('workspace.capabilityFailed')">
-            <button type="button" @click="refreshLibrary">
-              {{ t('workspace.retry') }}
-            </button>
-          </ErrorNotice>
-          <div v-if="page === 'roles'" class="library-page" role="region" :aria-label="t('workspace.library')" tabindex="0">
-            <div class="library-tools">
-              <h2>{{ t('workspace.myRoles') }} <small>{{ roleStore.roles.length }}</small></h2>
-              <div class="library-actions">
-                <UiButton :disabled="blocked" @click="retryStartup">
-                  {{ t('workspace.retry') }}
-                </UiButton>
-                <RolePackBar v-if="roleStore.roles.length" :disabled="blocked" :can-export="false" @imported="onImported" @notify="notify" />
+          <div :class="page === 'roles' ? 'library-page' : 'runtime-intro'" :role="page === 'roles' ? 'region' : undefined" :aria-label="page === 'roles' ? t('workspace.library') : undefined" :tabindex="page === 'roles' ? 0 : undefined">
+            <StartupWarningsBanner />
+            <ModelSetupGuide v-if="startupState === 'ready'" :role-id="roleStore.currentRoleId" :ready="runtimeReady && !blocked" @configure="openConnection" />
+            <ErrorNotice v-if="error" :error="error">
+              <button type="button" @click="error = null">
+                {{ t('workspace.close') }}
+              </button>
+            </ErrorNotice>
+            <ErrorNotice v-if="capabilityError && !error" :error="capabilityError" :summary="t('workspace.capabilityFailed')">
+              <button type="button" @click="refreshLibrary">
+                {{ t('workspace.retry') }}
+              </button>
+            </ErrorNotice>
+            <template v-if="page === 'roles'">
+              <div class="library-tools">
+                <h2>{{ t('workspace.myRoles') }} <small>{{ roleStore.roles.length }}</small></h2>
+                <div class="library-actions">
+                  <UiButton :disabled="blocked" @click="retryStartup">
+                    {{ t('workspace.retry') }}
+                  </UiButton>
+                  <RolePackBar v-if="roleStore.roles.length" :disabled="blocked" :can-export="false" @imported="onImported" @notify="notify" />
+                </div>
               </div>
-            </div>
-            <div v-if="roleStore.roles.length === 0" class="workspace-empty">
-              <MumuFeatureIcon class="empty-role-icon" name="library" size="empty" />
-              <h2>{{ t('workspace.emptyTitle') }}</h2><p>{{ t('workspace.emptyHint') }}</p>
-              <RolePackBar :disabled="blocked" :can-export="false" @imported="onImported" @notify="notify" />
-            </div>
-            <div v-else class="role-card-grid">
-              <article v-for="role in roleStore.roles" :key="role.id" class="role-card">
-                <div class="card-portrait">
-                  <CharacterInfo :role-id="role.id" :name="role.name" emotion="neutral" layout="preview" />
-                </div>
-                <div class="role-card-copy">
-                  <h2>{{ role.name }}</h2>
-                  <p class="role-description" :title="role.description">
-                    {{ role.description }}
-                  </p>
-                  <small v-if="role.version">{{ t('workspace.version') }} {{ role.version }}</small>
-                  <h3>{{ t('workspace.recent') }}</h3>
-                  <ErrorNotice v-if="recentErrors[role.id]" :error="recentErrors[role.id]" :summary="t('workspace.recentFailed')">
-                    <button type="button" @click="refreshLibrary">
-                      {{ t('workspace.retry') }}
+              <div v-if="roleStore.roles.length === 0" class="workspace-empty">
+                <MumuFeatureIcon class="empty-role-icon" name="library" size="empty" />
+                <h2>{{ t('workspace.emptyTitle') }}</h2><p>{{ t('workspace.emptyHint') }}</p>
+                <RolePackBar :disabled="blocked" :can-export="false" @imported="onImported" @notify="notify" />
+              </div>
+              <div v-else class="role-card-grid">
+                <article v-for="role in roleStore.roles" :key="role.id" class="role-card">
+                  <div class="card-portrait">
+                    <CharacterInfo :role-id="role.id" :name="role.name" emotion="neutral" layout="preview" />
+                  </div>
+                  <div class="role-card-copy">
+                    <h2>{{ role.name }}</h2>
+                    <p class="role-description" :title="role.description">
+                      {{ role.description }}
+                    </p>
+                    <small v-if="role.version">{{ t('workspace.version') }} {{ role.version }}</small>
+                    <h3>{{ t('workspace.recent') }}</h3>
+                    <ErrorNotice v-if="recentErrors[role.id]" :error="recentErrors[role.id]" :summary="t('workspace.recentFailed')">
+                      <button type="button" @click="refreshLibrary">
+                        {{ t('workspace.retry') }}
+                      </button>
+                    </ErrorNotice>
+                    <p v-else-if="!recent[role.id]?.length" class="muted">
+                      {{ t('workspace.noRecent') }}
+                    </p>
+                    <button v-for="session in (recent[role.id] ?? []).slice(0, 2)" :key="session.session_id" class="card-conversation" type="button" :disabled="blocked" @click="enterRole(role.id, session)">
+                      {{ sessionLabel(session.last_message_snippet) }}<span aria-hidden="true">↗</span>
                     </button>
-                  </ErrorNotice>
-                  <p v-else-if="!recent[role.id]?.length" class="muted">
-                    {{ t('workspace.noRecent') }}
-                  </p>
-                  <button v-for="session in (recent[role.id] ?? []).slice(0, 2)" :key="session.session_id" class="card-conversation" type="button" :disabled="blocked" @click="enterRole(role.id, session)">
-                    {{ sessionLabel(session.last_message_snippet) }}<span aria-hidden="true">↗</span>
-                  </button>
-                  <button class="primary enter-role" type="button" :disabled="blocked" @click="enterRole(role.id)">
-                    {{ t('workspace.enter') }} <span aria-hidden="true">→</span>
-                  </button>
-                </div>
-              </article>
-            </div>
+                    <button class="primary enter-role" type="button" :disabled="blocked" @click="enterRole(role.id)">
+                      {{ t('workspace.enter') }} <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                </article>
+              </div>
+            </template>
           </div>
 
-          <div v-else-if="runtimeReady" class="runtime-grid" :class="{ 'runtime-grid--sidebar-right': sidebarRight }" :aria-busy="blocked">
-            <aside class="runtime-role" :class="{ 'runtime-role--open': rolePanelOpen }">
+          <div v-if="page !== 'roles' && runtimeReady" class="runtime-grid" :class="{ 'runtime-grid--sidebar-right': sidebarRight }" :aria-busy="blocked">
+            <div v-if="rolePanelOpen" class="role-curtain" aria-hidden="true" @click="closeRolePanel" />
+            <aside id="runtime-profile" ref="rolePanel" class="runtime-role" :class="{ 'runtime-role--open': rolePanelOpen }" :role="rolePanelOpen ? 'dialog' : undefined" :aria-label="t('workspace.identity')" tabindex="-1">
+              <div v-if="rolePanelOpen" class="role-drawer-heading">
+                <strong>{{ t('workspace.identity') }}</strong>
+                <UiCloseButton :label="t('workspace.close')" @click="closeRolePanel" />
+              </div>
               <CharacterInfo :role-id="roleStore.currentRoleId" :name="roleName" :emotion="emotion" :portrait-asset-rel-path="portraitAssetRelPath" layout="sidebar" />
               <details class="identity-section" open>
                 <summary>{{ t('workspace.identity') }}</summary>
@@ -330,10 +350,14 @@ function openRecoveryFromNotice(): void {
             </aside>
             <section class="runtime-chat" :class="{ 'runtime-chat--input-top': chatInputTop }">
               <div class="conversation-header">
-                <button class="compact-role-controls" type="button" :aria-expanded="rolePanelOpen" @click="rolePanelOpen = !rolePanelOpen">
+                <button ref="roleOpener" aria-controls="runtime-profile" class="compact-role-controls" type="button" :aria-expanded="rolePanelOpen" @click="rolePanelOpen = !rolePanelOpen">
                   {{ t('workspace.identity') }}
                 </button>
-                <div><h2>{{ sessionLabel(activeSession?.last_message_snippet ?? '') }}</h2><small>{{ t('workspace.memoryContinues') }}</small></div>
+                <div>
+                  <h2 :title="activeSession?.last_message_snippet">
+                    {{ sessionLabel(activeSession?.last_message_snippet ?? '') }}
+                  </h2><small>{{ t('workspace.memoryContinues') }}</small>
+                </div>
                 <button type="button" :disabled="blocked" @click="enterRole(roleStore.currentRoleId, undefined, true)">
                   {{ t('workspace.newChat') }}
                 </button>
@@ -356,8 +380,16 @@ function openRecoveryFromNotice(): void {
       </section>
     </div>
 
-    <ModelManagerPanel v-if="modelManagerOpen" ref="modelManagerPanel" :visible="modelManagerOpen" :initial-provider="initialProvider" @saved="onModelSaved" @close="closeModelManager" @open-settings="() => { closeModelManager(); openSettingsView() }" />
-    <SettingsView v-if="settingsViewOpen" ref="settingsPanel" basic-workspace :visible="settingsViewOpen" :focus-tab="settingsFocusTab" :storage-role-id="roleStore.currentRoleId" @close="settingsViewOpen = false" />
+    <ModelManagerPanel v-if="modelManagerOpen" ref="modelManagerPanel" :visible="modelManagerOpen" :initial-provider="initialProvider" @saved="onModelSaved" @close="closeModelManager" @open-settings="() => { closeModelManager(); openSettingsView() }">
+      <template v-if="!helpOpen && !shortcutHelpOpen" #notice>
+        <Toast v-bind="toast" class="panel-notice" inline recovery-action @open-recovery="openRecoveryFromNotice" />
+      </template>
+    </ModelManagerPanel>
+    <SettingsView v-if="settingsViewOpen" ref="settingsPanel" basic-workspace :visible="settingsViewOpen" :focus-tab="settingsFocusTab" :storage-role-id="roleStore.currentRoleId" @close="settingsViewOpen = false">
+      <template v-if="!modelManagerOpen && !helpOpen && !shortcutHelpOpen" #notice>
+        <Toast v-bind="toast" class="panel-notice" inline recovery-action @open-recovery="openRecoveryFromNotice" />
+      </template>
+    </SettingsView>
     <ShortcutHelp v-model="shortcutHelpOpen" :bootstrap-epoch="pluginStore.bootstrapEpoch" />
     <Teleport to="body">
       <div v-if="helpOpen" class="workspace-modal-backdrop" @click.self="helpOpen = false">
@@ -372,6 +404,7 @@ function openRecoveryFromNotice(): void {
             </div>
             <UiCloseButton class="workspace-help-close" :label="t('workspace.close')" @click="helpOpen = false" />
           </header>
+          <Toast v-if="!shortcutHelpOpen" v-bind="toast" class="panel-notice" inline />
           <SupportDiagnostics :active="helpOpen" />
           <footer class="workspace-help-footer">
             <small>{{ t('workspace.local') }}</small>
@@ -383,7 +416,7 @@ function openRecoveryFromNotice(): void {
       </div>
     </Teleport>
     <Toast
-      v-if="!runtimeReady || modelManagerOpen || settingsViewOpen || helpOpen || shortcutHelpOpen"
+      v-if="shortcutHelpOpen"
       :show="toast.show"
       :type="toast.type"
       :message="toast.message"

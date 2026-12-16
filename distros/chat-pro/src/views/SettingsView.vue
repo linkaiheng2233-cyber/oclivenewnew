@@ -214,6 +214,7 @@ function openGeneralAdvancedKeybindings(): void {
           <UiCloseButton class="sv-close" :label="t('settings.closeAria')" @click="emit('close')" />
         </header>
 
+        <slot name="notice" />
         <div class="sv-layout">
           <nav class="sv-nav" :aria-label="t('settings.ariaNav')">
             <span class="sv-nav-heading">{{ t('settings.navigationHeading') }}</span>
@@ -327,6 +328,29 @@ function openGeneralAdvancedKeybindings(): void {
 }
 @media(max-width:820px) { .sv-layout,.sv-embedded .sv-layout{grid-template-columns:166px minmax(0,1fr)}.sv-nav{padding:18px 9px}.sv-nav-btn{gap:8px;padding:10px;font-size:12px}.sv-page-head{padding:20px}.sv-content :deep(.sv-body){padding:20px}.sv-local-badge{display:none} }
 @media(max-width:600px) { .sv-backdrop{padding:10px}.sv-dialog{height:calc(100dvh - 20px);max-height:calc(100dvh - 20px);border-radius:12px}.sv-head{padding:14px 16px}.sv-title{font-size:18px}.sv-layout,.sv-embedded .sv-layout{display:flex;flex-direction:column}.sv-nav{flex-shrink:0;flex-direction:row;padding:10px;gap:6px;border-right:0;border-bottom:1px solid var(--border-light);overflow:auto}.sv-nav-heading,.sv-nav-note{display:none}.sv-nav-btn{white-space:nowrap;flex-shrink:0;padding:9px 11px}.sv-nav-btn[aria-current=page]{box-shadow:inset 0 -2px var(--accent)}.sv-nav-btn svg{width:15px;height:15px}.sv-content{flex:1}.sv-page-head{padding:17px 16px 14px}.sv-page-head h3{font-size:18px}.sv-page-head p{font-size:11px;margin-top:5px}.sv-content :deep(.sv-body){padding:16px;gap:14px}.sv-content :deep(.ui-section){padding:15px}.sv-content :deep(.ui-field-row){flex-wrap:wrap;gap:8px}.sv-content :deep(.ui-field-row__label){min-width:80px} }
+@media (max-width:600px) {
+  .sv-dialog .sv-nav {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    max-height:26dvh; padding:8px; gap:4px;
+  }
+  .sv-dialog .sv-nav-btn {
+    justify-content:center; text-align:center; white-space:normal;
+    padding:6px 4px; min-height:34px; overflow-wrap:anywhere;
+  }
+  .sv-dialog .sv-nav-btn svg { display:none; }
+}
+@media (max-height:680px) {
+  .sv-backdrop { padding:10px; }
+  .sv-dialog { height:calc(100dvh - 20px); max-height:calc(100dvh - 20px); }
+  .sv-head { padding:10px 16px; gap:10px; }
+  .sv-head :deep(.mumu-feature-icon) { width:36px; height:36px; }
+  .sv-page-head { padding:10px 16px; }
+  .sv-page-head h3 { font-size:17px; }
+  .sv-content :deep(.sv-body) { padding:12px 16px; gap:12px; }
+}
+@media (max-height:530px) {
+  .sv-page-head p { display:none; }
+}
 </style>
 
 <style>

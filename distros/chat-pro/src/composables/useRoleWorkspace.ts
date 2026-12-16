@@ -37,7 +37,7 @@ export function useRoleWorkspace(shell: ReturnType<typeof useMainShell>) {
     const readId = recentReadIds[id] = (recentReadIds[id] ?? 0) + 1
     const current = () => !options.signal?.aborted && generation === refreshGeneration && recentReadIds[id] === readId
     try {
-      const rows = await listChatSessions(id, scene, 50, 0, options)
+      const rows = await listChatSessions(id, scene, 50, 0, { ...options, reportToGlobal: false })
       if (!current())
         return
       // Legacy trial-chat namespaces stay available in Data & records, not ordinary continuation.
@@ -79,7 +79,7 @@ export function useRoleWorkspace(shell: ReturnType<typeof useMainShell>) {
     if (!current())
       return
     try {
-      const caps = await getChatStorageCapabilities(options)
+      const caps = await getChatStorageCapabilities({ ...options, reportToGlobal: false })
       if (current())
         threadsSupported.value = caps.supports_chat_threads === true
       if (current())

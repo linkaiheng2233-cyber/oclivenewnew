@@ -15,7 +15,7 @@ export interface SupportLogSnapshot {
 }
 
 export async function readSupportLogs(fileName?: string): Promise<SupportLogSnapshot> {
-  return invokeWithFriendlyError<SupportLogSnapshot>('read_support_logs', { fileName: fileName || null })
+  return invokeWithFriendlyError<SupportLogSnapshot>('read_support_logs', { fileName: fileName || null }, undefined, { reportToGlobal: false })
 }
 
 export interface EnvironmentDiagnostics {

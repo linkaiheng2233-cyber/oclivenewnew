@@ -29,8 +29,8 @@ describe('api/diagnostics IPC contracts', () => {
 
   it('reads a bounded log by file name without accepting a root path', async () => {
     await readSupportLogs()
-    expect(invokeMock).toHaveBeenLastCalledWith('read_support_logs', { fileName: null })
+    expect(invokeMock).toHaveBeenLastCalledWith('read_support_logs', { fileName: null }, undefined, { reportToGlobal: false })
     await readSupportLogs('oclive.2026-10-26.log')
-    expect(invokeMock).toHaveBeenLastCalledWith('read_support_logs', { fileName: 'oclive.2026-10-26.log' })
+    expect(invokeMock).toHaveBeenLastCalledWith('read_support_logs', { fileName: 'oclive.2026-10-26.log' }, undefined, { reportToGlobal: false })
   })
 })

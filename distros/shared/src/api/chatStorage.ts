@@ -12,6 +12,8 @@ export interface SessionMeta {
 
 /** Optional background reads share connection status; explicit user actions keep diagnostics. */
 export interface ChatStorageReadOptions {
+  /** Disable only when the caller provides an inline retry notice. */
+  reportToGlobal?: boolean
   startupProbe?: boolean
   signal?: AbortSignal
 }
@@ -112,7 +114,7 @@ export async function listChatSessions(
     sceneId,
     limit,
     offset,
-  }, options.signal, { ignoreOffline: options.startupProbe })
+  }, options.signal, { ignoreOffline: options.startupProbe, reportToGlobal: options.reportToGlobal })
 }
 
 export async function fetchChatMessages(
@@ -137,7 +139,7 @@ export async function migrateIndexeddbToBackend(
 }
 
 export async function getChatStorageStats(options: ChatStorageReadOptions = {}): Promise<RoleStorageStat[]> {
-  return invokeWithFriendlyError<RoleStorageStat[]>('get_chat_storage_stats', {}, options.signal, { ignoreOffline: options.startupProbe })
+  return invokeWithFriendlyError<RoleStorageStat[]>('get_chat_storage_stats', {}, options.signal, { ignoreOffline: options.startupProbe, reportToGlobal: options.reportToGlobal })
 }
 
 export async function deleteRoleChats(roleId: string): Promise<DeleteChatsResult> {
@@ -283,7 +285,7 @@ export async function getChatStorageCapabilities(
     'get_chat_storage_capabilities',
     {},
     options.signal,
-    { ignoreOffline: options.startupProbe },
+    { ignoreOffline: options.startupProbe, reportToGlobal: options.reportToGlobal },
   )
 }
 

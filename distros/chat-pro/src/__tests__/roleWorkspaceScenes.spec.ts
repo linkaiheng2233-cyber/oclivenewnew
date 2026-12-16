@@ -30,7 +30,7 @@ describe('role library scene ownership', () => {
     } as unknown as ReturnType<typeof useMainShell>
     const workspace = scope.run(() => useRoleWorkspace(shell))!
     await workspace.refreshLibrary()
-    expect(mocks.sessions).toHaveBeenCalledWith('doro', 'attic', 50, 0, {})
+    expect(mocks.sessions).toHaveBeenCalledWith('doro', 'attic', 50, 0, { reportToGlobal: false })
     expect(workspace.recent.doro).toHaveLength(1)
     workspace.openLibrary()
     await vi.waitFor(() => expect(mocks.sessions).toHaveBeenCalledTimes(2))
@@ -55,7 +55,7 @@ describe('role library scene ownership', () => {
     try {
       const workspace = scope.run(() => useRoleWorkspace(shell))!
       await workspace.refreshLibrary()
-      expect(mocks.sessions).toHaveBeenCalledWith('doro', 'home', 50, 0, {})
+      expect(mocks.sessions).toHaveBeenCalledWith('doro', 'home', 50, 0, { reportToGlobal: false })
       expect(await workspace.enterRole('doro')).toBe(true)
       expect(select).toHaveBeenCalledWith('doro', 'default', null)
     }

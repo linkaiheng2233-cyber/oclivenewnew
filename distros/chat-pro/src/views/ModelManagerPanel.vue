@@ -52,6 +52,7 @@ useModalFocusRestore(computed(() => props.visible && !props.embedded), dialogRef
           </h2>
           <UiCloseButton class="mm-close" :label="t('modelManager.close')" @click="emit('close')" />
         </header>
+        <slot name="notice" />
         <ModelManagerBody :initial-provider="initialProvider" @saved="emit('saved', $event)" @open-settings="emit('openSettings')" />
       </div>
     </div>
@@ -71,7 +72,7 @@ useModalFocusRestore(computed(() => props.visible && !props.embedded), dialogRef
 }
 .mm-dialog {
   width: min(760px, 100%);
-  max-height: min(88dvh, 800px);
+  height: min(calc(100dvh - 40px), 800px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -113,17 +114,30 @@ useModalFocusRestore(computed(() => props.visible && !props.embedded), dialogRef
 .mm-dialog :deep(.mm-root) {
   padding: 18px 22px 22px;
   scrollbar-gutter: stable;
-  scroll-padding-bottom: 90px;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
 }
 .mm-dialog :deep(.mm-footer) {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  padding-bottom: 12px;
-  background: var(--bg-primary);
+  flex: none;
+  padding: 12px 22px;
+  background: var(--bg-elevated, var(--bg-primary));
+  max-height: 32dvh;
+  overflow: auto;
+}
+.mm-dialog :deep(.mm-footer button) {
+  min-height: 34px;
+  padding-inline: 12px;
+  white-space: normal;
+}
+@media (max-height: 680px), (max-width: 600px) {
+  .mm-backdrop { padding: 10px; }
+  .mm-dialog { height: calc(100dvh - 20px); }
+  .mm-header { padding: 10px 16px; gap: 10px; }
+  .mm-header :deep(.mumu-feature-icon) { width: 36px; height: 36px; }
+  .mm-dialog :deep(.mm-footer) { padding: 8px 12px; gap: 6px; }
 }
 @media (max-width: 600px) {
-  .mm-header { padding: 14px 16px; }
+  .mm-dialog :deep(.mm-footer button) { flex: 1 1 84px; padding-inline: 6px; }
   .mm-dialog :deep(.mm-root) { padding: 14px 16px 18px; }
 }
 </style>
