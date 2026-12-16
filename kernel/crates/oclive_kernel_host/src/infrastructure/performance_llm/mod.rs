@@ -151,7 +151,7 @@ pub struct PerformanceLlmClient {
     process: Mutex<Option<SpawnedRuntime>>,
     selected_runtime: Mutex<Option<RuntimeSelection>>,
     active_tier: RwLock<LlamaRuntimeTier>,
-    retry_after: Mutex<Option<Instant>>,
+    retry_after: Mutex<Option<(Instant, String)>>,
     status: RwLock<PerformanceLlmStatus>,
     fallback_warned: AtomicBool,
     primary_enabled: AtomicBool,

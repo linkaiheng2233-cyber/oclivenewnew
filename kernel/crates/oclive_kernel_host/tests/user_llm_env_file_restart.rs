@@ -56,11 +56,16 @@ async fn migrated_file_db_settings_apply_after_app_state_rebuild() {
         reply: "unused".to_owned(),
     });
 
+    std::env::set_var("OLLAMA_BASE_URL", "http://127.0.0.1:11435");
     let first = AppStateBuilder::production(&db_path, roles.clone(), &app_data)
         .with_llm_client(llm.clone())
         .build()
         .await
         .expect("first production state with migrated file DB");
+    assert_eq!(
+        std::env::var("OLLAMA_BASE_URL").as_deref(),
+        Ok("http://127.0.0.1:11435")
+    );
     first
         .db_manager
         .upsert_app_setting(KEY_LLM_PROVIDER, "local")
@@ -106,5 +111,15 @@ async fn migrated_file_db_settings_apply_after_app_state_rebuild() {
         Ok("http://127.0.0.1:77777")
     );
     assert_eq!(std::env::var("OCLIVE_LLM_BACKEND").as_deref(), Ok("ollama"));
+    second
+        .db_manager
+        .upsert_app_setting(KEY_OLLAMA_BASE, "")
+        .await
+        .expect("clear override");
+    reload_llm_user_env_impl(&second).await.expect("reset URL");
+    assert_eq!(
+        std::env::var("OLLAMA_BASE_URL").as_deref(),
+        Ok("http://127.0.0.1:11435")
+    );
     second.db_manager.close_pool().await;
 }

@@ -203,8 +203,11 @@ impl PerformanceLlmClient {
     }
 
     fn mark_retry_cooldown(&self, detail: &str) {
-        *self.retry_after.lock() =
-            Some(Instant::now() + Duration::from_millis(self.profile.retry_cooldown_ms));
+        // Keep the runtime diagnosis and its deadline together. Never store request bodies.
+        *self.retry_after.lock() = Some((
+            Instant::now() + Duration::from_millis(self.profile.retry_cooldown_ms),
+            detail.to_owned(),
+        ));
         self.set_status(false, "ollama", detail);
     }
 
@@ -391,11 +394,12 @@ impl PerformanceLlmClient {
         }
     }
 
-    fn retry_is_cooling_down(&self) -> bool {
+    fn active_retry_reason(&self) -> Option<String> {
         self.retry_after
             .lock()
             .as_ref()
-            .is_some_and(|until| *until > Instant::now())
+            .filter(|(until, _)| *until > Instant::now())
+            .map(|(_, reason)| reason.clone())
     }
 
     fn reconcile_selected_runtime(&self) -> Result<(Option<RuntimeSelection>, bool)> {
@@ -596,10 +600,10 @@ impl PerformanceLlmClient {
                 return self.accept_ready_endpoint(selection.as_ref()).await;
             }
         }
-        if self.retry_is_cooling_down() {
-            return Err(AppError::RemoteServiceUnavailable(
-                "llama-server retry cooldown is active".into(),
-            ));
+        if let Some(reason) = self.active_retry_reason() {
+            return Err(AppError::RemoteServiceUnavailable(format!(
+                "llama-server retry cooldown is active (previous failure: {reason})"
+            )));
         }
         if !self.profile.auto_start {
             self.mark_retry_cooldown("llama-server is not running and auto_start is disabled");

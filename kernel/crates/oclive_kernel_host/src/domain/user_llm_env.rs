@@ -53,14 +53,32 @@ pub async fn global_ollama_model_from_db_or_env(db: &impl AppSettingsPort) -> St
 // a newer settings snapshot after merely waiting for the final env-write lock.
 static USER_LLM_ENV_APPLY: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 
-pub async fn ollama_base_from_db_or_env(state: &AppState) -> String {
-    if let Ok(Some(v)) = state.db_manager.get_app_setting(KEY_OLLAMA_BASE).await {
-        let t = v.trim();
-        if !t.is_empty() {
-            return t.to_string();
-        }
+// Capture the inherited endpoint before the first DB snapshot writes process state.
+// A later clear must never inherit an address from the previous DB snapshot.
+static INITIAL_OLLAMA_BASE: Lazy<Option<String>> = Lazy::new(|| {
+    std::env::var("OLLAMA_BASE_URL")
+        .ok()
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
+});
+
+fn ollama_endpoint(saved: Option<&str>) -> (&str, &'static str) {
+    match saved.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(url) => (url, "settings"),
+        None => match INITIAL_OLLAMA_BASE.as_deref() {
+            Some(url) => (url, "environment"),
+            None => ("http://localhost:11434", "default"),
+        },
     }
-    std::env::var("OLLAMA_BASE_URL").unwrap_or_else(|_| "http://localhost:11434".to_string())
+}
+
+pub async fn ollama_base_from_db_or_env(state: &AppState) -> String {
+    let saved = state.db_manager.get_app_setting(KEY_OLLAMA_BASE).await;
+    match saved {
+        Ok(value) => ollama_endpoint(value.as_deref()).0.to_owned(),
+        Err(_) => std::env::var("OLLAMA_BASE_URL")
+            .unwrap_or_else(|_| "http://localhost:11434".to_string()),
+    }
 }
 
 async fn apply_user_llm_env_from_db_unlocked(
@@ -98,8 +116,18 @@ async fn apply_user_llm_env_from_db_unlocked(
         .get(KEY_LLM_PROVIDER)
         .map(|s| s.trim().to_ascii_lowercase())
         .unwrap_or_default();
+    Lazy::force(&INITIAL_OLLAMA_BASE);
+    let (endpoint, source) = ollama_endpoint(settings.get(KEY_OLLAMA_BASE).map(String::as_str));
+    if source == "default" {
+        std::env::remove_var("OLLAMA_BASE_URL");
+    } else {
+        std::env::set_var("OLLAMA_BASE_URL", endpoint);
+    }
+    let port = reqwest::Url::parse(endpoint)
+        .ok()
+        .and_then(|url| url.port_or_known_default());
+    tracing::info!(target: "oclive_llm", source, ?port, "Ollama endpoint applied");
     let env_pairs = [
-        (KEY_OLLAMA_BASE, "OLLAMA_BASE_URL"),
         (KEY_REMOTE_URL, "OCLIVE_REMOTE_LLM_URL"),
         (KEY_REMOTE_TOKEN, "OCLIVE_REMOTE_LLM_TOKEN"),
         (KEY_CLOUD_STYLE, "OCLIVE_LLM_CLOUD_API_STYLE"),

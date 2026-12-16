@@ -229,11 +229,47 @@ async fn missing_optional_runtime_falls_back_to_ollama_client() {
 }
 
 #[tokio::test]
+async fn fallback_follows_ollama_port_change_without_rebuilding_client() {
+    async fn endpoint(text: &'static str) -> String {
+        let app = Router::new().route(
+            "/api/generate",
+            post(move || async move {
+                axum::Json(serde_json::json!({
+                    "response": text, "model": "fixture", "done": true,
+                    "created_at": "2026-12-16T00:00:00Z"
+                }))
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        format!("http://{addr}")
+    }
+    let dir = tempdir().unwrap();
+    let ollama = Arc::new(OllamaClient::new(endpoint("first").await));
+    let client = PerformanceLlmClient::new(
+        profile("http://127.0.0.1:9".into()),
+        dir.path().to_path_buf(),
+        None,
+        ollama.clone(),
+        None,
+        "fixture".into(),
+    )
+    .unwrap();
+    assert_eq!(client.generate("fixture", "hello").await.unwrap(), "first");
+    ollama.update_base_url(endpoint("second").await);
+    assert_eq!(client.generate("fixture", "hello").await.unwrap(), "second");
+}
+
+#[tokio::test]
 async fn unavailable_primary_and_fallback_report_both_causes() {
     let dir = tempdir().unwrap();
     let fallback: Arc<dyn LlmClient> = Arc::new(FailingFallback);
+    // The second local health probe can take longer than the fixture's 1s cooldown.
+    let mut runtime = profile("http://127.0.0.1:9".into());
+    runtime.retry_cooldown_ms = 60_000;
     let client = PerformanceLlmClient::new(
-        profile("http://127.0.0.1:9".into()),
+        runtime,
         dir.path().to_path_buf(),
         None,
         fallback,
@@ -252,6 +288,15 @@ async fn unavailable_primary_and_fallback_report_both_causes() {
     assert!(detail.contains("Performance LLM primary unavailable"));
     assert!(detail.contains("Ollama fallback unavailable"));
     assert!(detail.contains("fallback transport offline"));
+
+    let retry = client
+        .generate("fallback-model", "hello")
+        .await
+        .unwrap_err();
+    let detail = retry.to_string();
+    assert!(detail.contains("retry cooldown is active"), "{detail}");
+    assert!(detail.contains("auto_start is disabled"), "{detail}");
+    assert!(detail.contains("fallback transport offline"), "{detail}");
 }
 
 #[tokio::test]
