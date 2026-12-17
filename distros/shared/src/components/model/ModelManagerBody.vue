@@ -36,6 +36,8 @@ const {
   ollamaListState,
   ollamaListStatusKey,
   ollamaBaseUrl,
+  ollamaAddressChanged,
+  ollamaAddressHint,
   ollamaModels,
   onProbeCloud,
   onSave,
@@ -245,15 +247,31 @@ function retrySettings(): void {
           }}</span>
         </div>
 
-        <label class="mm-field">
-          <span>{{ t("modelManager.ollamaBaseUrlLabel") }}</span>
+        <div class="mm-field">
+          <label for="mm-ollama-address">{{ t("modelManager.ollamaBaseUrlLabel") }}</label>
           <input
+            id="mm-ollama-address"
             v-model="ollamaBaseUrl"
             type="url"
             class="mm-input"
             autocomplete="off"
+            aria-describedby="mm-address-hint"
+            :disabled="saving || importing"
+            :placeholder="settings?.ollamaAutomaticBaseUrl"
           >
-        </label>
+          <div class="mm-address-info">
+            <span id="mm-address-hint" aria-live="polite">{{ t(ollamaAddressHint) }}</span>
+            <button
+              v-if="ollamaBaseUrl.trim() && (ollamaAddressChanged || !['default', 'environment'].includes(settings?.ollamaBaseUrlSource ?? ''))"
+              type="button"
+              class="mm-btn mm-reset-address"
+              :disabled="saving || importing"
+              @click="ollamaBaseUrl = ''"
+            >
+              {{ t("modelManager.addressReset") }}
+            </button>
+          </div>
+        </div>
 
         <label class="mm-field">
           <span>{{ t("modelManager.localModelsDirLabel") }}</span>
@@ -832,6 +850,14 @@ function retrySettings(): void {
   margin-bottom: 12px;
   font-size: 12px;
   color: var(--text-secondary);
+}
+.mm-address-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  line-height: 1.5;
 }
 .mm-field-hint {
   font-size: 11px;

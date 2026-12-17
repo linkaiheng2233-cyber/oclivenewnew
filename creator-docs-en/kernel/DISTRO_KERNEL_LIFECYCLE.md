@@ -99,6 +99,8 @@ Bundled fail + shared OK → suspect **distro binary**; both fail → suspect **
 | POST | `/chat` | Turn |
 | GET | `/role_info` | Full `RoleInfo` |
 | POST | `/role/load` | Initialize role |
+| GET | `/llm/ollama_endpoint` | Authenticated, role-independent JSON string used by diagnostics and repair. The saved address takes precedence over the startup environment, then localhost on port 11434. |
+| GET/POST | `/llm/user_settings` | GET includes `ollamaBaseUrlSource` and `ollamaAutomaticBaseUrl`. Omit `ollamaBaseUrl` on save to preserve inheritance. Send an empty string to clear an override. |
 | GET/POST | `/chat/*`, `/user_identity/*`, `/llm/*`, … | See ZH SSOT for full list |
 
 ## E2E

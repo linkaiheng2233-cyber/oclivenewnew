@@ -50,7 +50,7 @@ const tabs = ['status', 'errors', 'logs'] as const
           <div>
             <dt>{{ t('support.modelService') }}</dt><dd :class="environment.ollamaReachable ? 'support-ok' : 'support-bad'">
               {{ t(environment.ollamaReachable ? 'support.normal' : 'support.attention') }}
-            </dd><code>{{ environment.ollamaBaseUrl }}</code>
+            </dd><code v-if="environment.ollamaBaseUrl">{{ environment.ollamaBaseUrl }}</code>
           </div>
           <div>
             <dt>{{ t('support.roleDirectory') }}</dt><dd :class="environment.rolesDirReadable ? 'support-ok' : 'support-bad'">
@@ -63,7 +63,7 @@ const tabs = ['status', 'errors', 'logs'] as const
             </dd><code>{{ environment.appDataDir }}</code>
           </div>
         </dl>
-        <ErrorNotice v-if="environment && !environment.ollamaReachable" :error="environment.ollamaDetail" :summary="t('support.modelUnavailable')" />
+        <ErrorNotice v-if="environment && !environment.ollamaReachable" :error="environment.ollamaDetail" :summary="t(environment.ollamaBaseUrl ? 'support.modelUnavailable' : 'support.addressUnavailable')" />
         <ErrorNotice v-if="environment && !environment.appDataWritable" :error="environment.appDataDetail" :summary="t('support.dataUnavailable')" />
       </section>
 

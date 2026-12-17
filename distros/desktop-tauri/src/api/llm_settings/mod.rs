@@ -4,6 +4,8 @@ mod canonical_llm_sync;
 mod commands;
 mod llm_models;
 
+pub(crate) use commands::resolved_ollama_base;
+
 pub use canonical_llm_sync::{
     seed_shell_llm_from_canonical, sync_canonical_db_models_dir,
     sync_session_ollama_model_to_canonical, sync_shell_llm_settings_to_canonical,
@@ -34,10 +36,11 @@ pub async fn get_llm_user_settings(
 
 #[tauri::command]
 pub async fn list_ollama_models(
+    app: tauri::AppHandle,
     state: tauri::State<'_, oclive_kernel_host::state::SharedAppState>,
     ollama_base_url: Option<String>,
 ) -> Result<Vec<String>, crate::api::error::CommandError> {
-    commands::list_ollama_models(state, ollama_base_url).await
+    commands::list_ollama_models(app, state, ollama_base_url).await
 }
 
 #[tauri::command]
@@ -68,10 +71,11 @@ pub async fn open_path_in_file_manager(
 
 #[tauri::command]
 pub async fn import_gguf_to_ollama(
+    app: tauri::AppHandle,
     state: tauri::State<'_, oclive_kernel_host::state::SharedAppState>,
     req: ImportGgufToOllamaRequest,
 ) -> Result<String, crate::api::error::CommandError> {
-    commands::import_gguf_to_ollama(state, req).await
+    commands::import_gguf_to_ollama(app, state, req).await
 }
 
 #[tauri::command]

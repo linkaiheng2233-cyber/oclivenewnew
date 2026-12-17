@@ -67,6 +67,20 @@ fn probe_writable_dir(dir: &Path) -> (bool, String) {
     }
 }
 
+async fn probe_active_ollama(app: &AppHandle, state: &SharedAppState) -> (String, bool, String) {
+    match super::llm_settings::resolved_ollama_base(app, state, None).await {
+        Ok(url) => {
+            let (reachable, detail) = probe_ollama(&url).await;
+            (url, reachable, detail)
+        }
+        Err(err) => (
+            String::new(),
+            false,
+            format!("Kernel endpoint lookup failed: {err}"),
+        ),
+    }
+}
+
 async fn probe_ollama(base: &str) -> (bool, String) {
     let url = format!("{}/api/tags", base.trim_end_matches('/'));
     let client = match reqwest::Client::builder()
@@ -93,11 +107,11 @@ async fn probe_ollama(base: &str) -> (bool, String) {
 /// Returns [`Err`] with a human-readable message when the operation fails.
 #[tauri::command]
 pub async fn run_environment_diagnostics(
+    app: AppHandle,
     state: State<'_, SharedAppState>,
 ) -> Result<EnvironmentDiagnostics, CommandError> {
-    let ollama_base_url =
-        std::env::var("OLLAMA_BASE_URL").unwrap_or_else(|_| "http://localhost:11434".to_string());
-    let (ollama_reachable, ollama_detail) = probe_ollama(&ollama_base_url).await;
+    let (ollama_base_url, ollama_reachable, ollama_detail) =
+        probe_active_ollama(&app, state.inner()).await;
 
     let roles_path = state.storage.roles_dir();
     let roles_dir = roles_path.to_string_lossy().into_owned();
@@ -161,17 +175,27 @@ pub async fn run_environment_repair(
         format!("valid_plugins={}", report.plugin_count),
     );
 
-    let ollama_base_url =
-        std::env::var("OLLAMA_BASE_URL").unwrap_or_else(|_| "http://localhost:11434".to_string());
-    let (ollama_reachable, ollama_detail) = probe_ollama(&ollama_base_url).await;
+    let (ollama_base_url, ollama_reachable, ollama_detail) =
+        probe_active_ollama(&app, state.inner()).await;
     if !ollama_reachable {
-        let (scope, category) = classify_repair_issue("OLLAMA_UNREACHABLE");
+        let (code, summary) = if ollama_base_url.is_empty() {
+            (
+                "OLLAMA_ENDPOINT_UNKNOWN",
+                "Could not read the model address from the kernel",
+            )
+        } else {
+            (
+                "OLLAMA_UNREACHABLE",
+                "The local Ollama model service is unreachable",
+            )
+        };
+        let (scope, category) = classify_repair_issue(code);
         report.issues.push(InstallationRepairIssue {
-            code: "OLLAMA_UNREACHABLE".to_string(),
+            code: code.to_string(),
             scope,
             category,
             severity: RepairSeverity::Warning,
-            summary: "The local Ollama model service is unreachable".to_string(),
+            summary: summary.to_string(),
             detail: ollama_detail,
             path: ollama_base_url,
             repairable: false,

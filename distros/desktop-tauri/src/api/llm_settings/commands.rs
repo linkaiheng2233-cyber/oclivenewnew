@@ -59,14 +59,32 @@ pub async fn get_llm_user_settings(
     get_llm_user_settings_impl(state.inner(), role_id.as_str(), session_id.as_deref()).await
 }
 
+// A connected desktop is not the owner of saved model settings. Only an
+// explicit, unsaved preview address may take precedence over the sidecar.
+pub(crate) async fn resolved_ollama_base(
+    app: &AppHandle,
+    state: &SharedAppState,
+    preview: Option<&str>,
+) -> Result<String, AppError> {
+    if let Some(url) = preview.map(str::trim).filter(|s| !s.is_empty()) {
+        return Ok(url.to_owned());
+    }
+    if let Some(conn) = app.try_state::<SharedKernelConnection>() {
+        return KernelHttpClient::ollama_endpoint_via_http(&conn).await;
+    }
+    Ok(oclive_kernel_host::domain::user_llm_env::ollama_base_from_db_or_env(state).await)
+}
+
 /// # Errors
 ///
 /// Returns [`Err`] when Ollama list fails.
 pub async fn list_ollama_models(
+    app: AppHandle,
     state: State<'_, SharedAppState>,
     ollama_base_url: Option<String>,
 ) -> Result<Vec<String>, CommandError> {
-    list_ollama_models_impl(state.inner(), ollama_base_url.as_deref()).await
+    let url = resolved_ollama_base(&app, state.inner(), ollama_base_url.as_deref()).await?;
+    list_ollama_models_impl(state.inner(), Some(&url)).await
 }
 
 /// # Errors
@@ -129,24 +147,15 @@ pub async fn open_path_in_file_manager(path: String, app: AppHandle) -> Result<(
 ///
 /// Returns [`Err`] when Ollama create fails.
 pub async fn import_gguf_to_ollama(
+    app: AppHandle,
     state: State<'_, SharedAppState>,
     req: ImportGgufToOllamaRequest,
 ) -> Result<String, CommandError> {
-    use oclive_kernel_host::domain::user_llm_env::ollama_base_from_db_or_env;
-
     let path = PathBuf::from(req.file_path.trim());
     if !path.is_file() {
         return Err(AppError::InvalidParameter("model file not found".into()).into());
     }
-    let base = req
-        .ollama_base_url
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_default();
-    let base = if base.is_empty() {
-        ollama_base_from_db_or_env(state.inner()).await
-    } else {
-        base
-    };
+    let base = resolved_ollama_base(&app, state.inner(), req.ollama_base_url.as_deref()).await?;
     let name = req
         .model_name
         .filter(|s| !s.trim().is_empty())

@@ -38,6 +38,8 @@ export interface LlmUserSettings {
   cloudVendor: string
   cloudApiStyle: string
   ollamaBaseUrl: string
+  ollamaBaseUrlSource?: 'settings' | 'environment' | 'default' | 'unknown' | ''
+  ollamaAutomaticBaseUrl?: string
   ollamaReachable: boolean
   ollamaDetail: string
   localModelsDir: string

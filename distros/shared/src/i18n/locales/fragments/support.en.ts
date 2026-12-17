@@ -25,6 +25,7 @@ export default {
   dataDirectory: 'Data directory',
   normal: 'Available',
   attention: 'Needs attention',
+  addressUnavailable: 'Could not read the model address. Check the kernel connection and run diagnostics again.',
   modelUnavailable: 'The local model service is unreachable. Check Models & connection and whether Ollama is running.',
   dataUnavailable: 'The data directory is not writable. Check disk space and directory permissions.',
   file: 'Log file',

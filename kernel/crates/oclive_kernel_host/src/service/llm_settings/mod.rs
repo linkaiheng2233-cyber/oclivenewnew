@@ -21,9 +21,9 @@ use crate::domain::effective_llm_model::{
     is_usable_ollama_model_id, resolve_effective_ollama_model,
 };
 use crate::domain::user_llm_env::{
-    apply_user_llm_env, ollama_base_from_db_or_env, KEY_CLOUD_STYLE, KEY_CLOUD_VENDOR,
-    KEY_LLM_PROVIDER, KEY_LOCAL_LORA_ADAPTER_ID, KEY_LOCAL_MODEL_PATH, KEY_REMOTE_MODEL,
-    KEY_REMOTE_TOKEN, KEY_REMOTE_URL,
+    apply_user_llm_env, automatic_ollama_base, resolved_ollama_endpoint, KEY_CLOUD_STYLE,
+    KEY_CLOUD_VENDOR, KEY_LLM_PROVIDER, KEY_LOCAL_LORA_ADAPTER_ID, KEY_LOCAL_MODEL_PATH,
+    KEY_REMOTE_MODEL, KEY_REMOTE_TOKEN, KEY_REMOTE_URL,
 };
 use crate::infrastructure::llm_models::{
     canonical_models_dir, describe_local_model_file, local_models_dir_for_state,
@@ -48,6 +48,10 @@ pub struct LlmUserSettingsDto {
     pub cloud_vendor: String,
     pub cloud_api_style: String,
     pub ollama_base_url: String,
+    #[serde(default)]
+    pub ollama_base_url_source: String,
+    #[serde(default)]
+    pub ollama_automatic_base_url: String,
     pub ollama_reachable: bool,
     pub ollama_detail: String,
     pub local_models_dir: String,
@@ -158,7 +162,7 @@ pub async fn get_llm_user_settings_impl(
             }
         });
 
-    let ollama_base_url = ollama_base_from_db_or_env(state).await;
+    let (ollama_base_url, source) = resolved_ollama_endpoint(state).await;
     let client = OllamaClient::new(ollama_base_url.clone());
     let ollama_reachable = client.health_check().await.unwrap_or(false);
     let ollama_detail = if ollama_reachable {
@@ -259,6 +263,8 @@ pub async fn get_llm_user_settings_impl(
         cloud_vendor,
         cloud_api_style,
         ollama_base_url,
+        ollama_base_url_source: source.to_owned(),
+        ollama_automatic_base_url: automatic_ollama_base().to_owned(),
         ollama_reachable,
         ollama_detail,
         local_models_dir,

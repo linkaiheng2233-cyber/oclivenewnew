@@ -72,12 +72,27 @@ fn ollama_endpoint(saved: Option<&str>) -> (&str, &'static str) {
     }
 }
 
+pub(crate) fn automatic_ollama_base() -> &'static str {
+    ollama_endpoint(None).0
+}
+
 pub async fn ollama_base_from_db_or_env(state: &AppState) -> String {
+    resolved_ollama_endpoint(state).await.0
+}
+
+pub(crate) async fn resolved_ollama_endpoint(state: &AppState) -> (String, &'static str) {
     let saved = state.db_manager.get_app_setting(KEY_OLLAMA_BASE).await;
     match saved {
-        Ok(value) => ollama_endpoint(value.as_deref()).0.to_owned(),
-        Err(_) => std::env::var("OLLAMA_BASE_URL")
-            .unwrap_or_else(|_| "http://localhost:11434".to_string()),
+        Ok(value) => {
+            let (url, source) = ollama_endpoint(value.as_deref());
+            (url.to_owned(), source)
+        }
+        // The running client may still have the last applied setting.
+        Err(_) => (
+            std::env::var("OLLAMA_BASE_URL")
+                .unwrap_or_else(|_| "http://localhost:11434".to_string()),
+            "unknown",
+        ),
     }
 }
 

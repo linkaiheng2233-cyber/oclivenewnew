@@ -135,6 +135,8 @@ function llmUserSettings() {
     cloudVendor: 'openai_compatible',
     cloudApiStyle: 'openai',
     ollamaBaseUrl: 'http://127.0.0.1:11434',
+    ollamaBaseUrlSource: 'environment',
+    ollamaAutomaticBaseUrl: 'http://127.0.0.1:11434',
     ollamaReachable: true,
     ollamaDetail: 'E2E mock Ollama',
     localModelsDir: 'C:\\Models',
@@ -297,7 +299,9 @@ export function mockInvoke(command: string, payload: Record<string, unknown> = {
       const req = payload.req as Record<string, unknown>
       const userMessage = String(req?.user_message ?? '')
       const stopped = stoppedRequestIds.has(String(req.client_request_id))
-      const reply = stopped ? '' : `Echo: ${userMessage}`
+      const failure = localStorage.getItem('oclive.e2e.fallbackOnce')
+      localStorage.removeItem('oclive.e2e.fallbackOnce')
+      const reply = stopped ? '' : failure ? 'Offline reply' : `Echo: ${userMessage}`
       const roleId = String(req.role_id)
       const sessionId = req.chat_thread_id ? `${req.chat_thread_id}:chat:${roleId}` : roleId
       const now = new Date().toISOString()
@@ -336,7 +340,8 @@ export function mockInvoke(command: string, payload: Record<string, unknown> = {
         scene_id: String(req?.scene_id ?? 'default'),
         offer_destination_picker: false,
         offer_together_travel: false,
-        reply_is_fallback: false,
+        reply_is_fallback: Boolean(failure),
+        llm_fallback_reason: failure,
         knowledge_chunks_in_prompt: 0,
         timestamp: Date.now(),
         user_message_id: userId,
@@ -426,8 +431,11 @@ export function mockInvoke(command: string, payload: Record<string, unknown> = {
       const req = payload.req as Record<string, unknown>
       const roleId = String(req.roleId)
       const previous = savedModelSettings.get(roleId) ?? llmUserSettings()
+      const changedAddress = typeof req.ollamaBaseUrl === 'string' ? req.ollamaBaseUrl.trim() : undefined
       savedModelSettings.set(roleId, {
         ...previous,
+        ollamaBaseUrl: changedAddress === undefined ? previous.ollamaBaseUrl : changedAddress || previous.ollamaAutomaticBaseUrl,
+        ollamaBaseUrlSource: changedAddress === undefined ? previous.ollamaBaseUrlSource : changedAddress ? 'settings' : 'environment',
         provider: String(req.provider),
         remoteUrl: String(req.remoteUrl ?? previous.remoteUrl),
         remoteModel: String(req.remoteModel ?? previous.remoteModel),

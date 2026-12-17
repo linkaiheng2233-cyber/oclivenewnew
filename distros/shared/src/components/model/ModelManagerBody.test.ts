@@ -184,6 +184,41 @@ describe('model manager async ownership', () => {
     wrapper.unmount()
   })
 
+  it.each(['environment', 'default', 'settings'] as const)('keeps the %s address source on a model-only save', async (source) => {
+    const settings = settingsFor('http://localhost:11435')
+    settings.ollamaBaseUrlSource = source
+    settings.sessionOllamaModel = 'chosen:7b'
+    mocks.getSettings.mockResolvedValue(settings)
+    mocks.listOllama.mockResolvedValue(['chosen:7b'])
+    const wrapper = mountManager()
+    await flushMicrotasks()
+    expect(wrapper.find('.mm-reset-address').exists()).toBe(source === 'settings')
+    await wrapper.get('.mm-footer ui-button-stub').trigger('click')
+    await flushMicrotasks()
+    expect(mocks.saveSettings).toHaveBeenCalledOnce()
+    expect(mocks.saveSettings.mock.calls[0][0]).not.toHaveProperty('ollamaBaseUrl')
+  })
+
+  it('previews the inherited service and saves an explicit reset only on apply', async () => {
+    const settings = settingsFor('http://localhost:11434')
+    settings.ollamaBaseUrlSource = 'settings'
+    settings.ollamaAutomaticBaseUrl = 'http://localhost:11435'
+    mocks.getSettings.mockResolvedValue(settings)
+    const wrapper = mountManager()
+    await flushMicrotasks()
+    await wrapper.get('.mm-reset-address').trigger('click')
+    expect(wrapper.get('#mm-address-hint').text()).toBe('modelManager.addressResetPending')
+    expect(wrapper.get('#mm-ollama-address').attributes('placeholder')).toBe(settings.ollamaAutomaticBaseUrl)
+    const refresh = wrapper.findAll('.mm-btn').find(b => b.text() === 'modelManager.refreshModels')!
+    await refresh.trigger('click')
+    await flushMicrotasks()
+    expect(mocks.listOllama).toHaveBeenLastCalledWith(settings.ollamaAutomaticBaseUrl, expect.anything())
+    expect(mocks.saveSettings).not.toHaveBeenCalled()
+    await wrapper.get('.mm-footer ui-button-stub').trigger('click')
+    await flushMicrotasks()
+    expect(mocks.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ ollamaBaseUrl: '' }))
+  })
+
   it('signals saved setup only after settings are actually persisted', async () => {
     const settings = settingsFor('http://local.test')
     settings.sessionOllamaModel = 'chosen:7b'

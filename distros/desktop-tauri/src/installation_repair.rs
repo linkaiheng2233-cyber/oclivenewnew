@@ -162,6 +162,7 @@ pub fn classify_repair_issue(code: &str) -> (RepairIssueScope, RepairIssueCatego
         | "BUNDLED_KERNEL_MISSING"
         | "BUNDLED_KERNEL_MANIFEST_MISSING" => (Kernel, Missing),
         "OLLAMA_UNREACHABLE" => (ModelService, Unreachable),
+        "OLLAMA_ENDPOINT_UNKNOWN" => (Kernel, Unknown),
         other if other.starts_with("VOICE_") => (Voice, Unknown),
         other if other.starts_with("NETWORK_") => (Network, Unreachable),
         _ => (UnknownScope, Unknown),

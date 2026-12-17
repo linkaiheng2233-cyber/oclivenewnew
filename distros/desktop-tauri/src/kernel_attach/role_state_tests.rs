@@ -35,6 +35,61 @@ fn write_role(root: &std::path::Path, id: &str, binding: &str) {
 }
 
 #[tokio::test]
+async fn desktop_reads_live_ollama_endpoint_without_a_role_or_shell_environment_change() {
+    use oclive_kernel_host::domain::user_llm_env::KEY_OLLAMA_BASE;
+    let directory = TempDir::new().unwrap();
+    let roles = directory.path().join("roles");
+    std::fs::create_dir_all(&roles).unwrap();
+    let state = Arc::new(
+        AppStateBuilder::in_memory_test(
+            Arc::new(MockLlmClient {
+                reply: "unused".into(),
+            }),
+            &roles,
+            None,
+        )
+        .with_app_data_dir(directory.path().join("data"))
+        .build()
+        .await
+        .unwrap(),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let app = oclive_kernel_host::http_api::api_router_with_auth(
+        Arc::clone(&state),
+        Some("endpoint-test-token".into()),
+    );
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let conn = KernelConnection::new(format!("http://{address}"), address.port());
+    conn.set_api_token("endpoint-test-token");
+    let inherited = KernelHttpClient::ollama_endpoint_via_http(&conn)
+        .await
+        .unwrap();
+    for url in ["http://127.0.0.1:11435", "http://localhost:11434", ""] {
+        state
+            .db_manager
+            .upsert_app_setting(KEY_OLLAMA_BASE, url)
+            .await
+            .unwrap();
+        let expected = if url.is_empty() {
+            inherited.as_str()
+        } else {
+            url
+        };
+        assert_eq!(
+            KernelHttpClient::ollama_endpoint_via_http(&conn)
+                .await
+                .unwrap(),
+            expected
+        );
+    }
+    server.abort();
+    let _ = server.await;
+    state.directory_plugins.shutdown_all();
+    state.db_manager.close_pool().await;
+}
+
+#[tokio::test]
 async fn identity_and_relation_use_authenticated_kernel_state_across_clients() {
     let directory = TempDir::new().unwrap();
     let roles = directory.path().join("fixture-role-library");

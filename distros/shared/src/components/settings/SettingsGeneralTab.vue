@@ -443,13 +443,13 @@ async function saveForceIframe(checked: boolean) {
       </div>
       <div v-if="envDiag" class="sv-env-results" role="status">
         <p class="sv-env-line">
-          <strong>{{ t("settings.envCheckOllama", { url: envDiag.ollamaBaseUrl }) }}</strong>
+          <strong>{{ envDiag.ollamaBaseUrl ? t("settings.envCheckOllama", { url: envDiag.ollamaBaseUrl }) : t("support.modelService") }}</strong>
           —
           <span :class="envDiag.ollamaReachable ? 'sv-ok' : 'sv-bad'">
             {{
               envDiag.ollamaReachable
                 ? t("settings.envCheckOllamaOk")
-                : t("settings.envCheckOllamaFail")
+                : t(envDiag.ollamaBaseUrl ? "settings.envCheckOllamaFail" : "support.addressUnavailable")
             }}
           </span>
           <span v-if="envDiag.ollamaDetail" class="sv-muted sv-detail">

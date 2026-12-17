@@ -178,8 +178,9 @@ See also `kernel status|promote|rollback`.
 | POST | `/high_risk/revoke` | Revoke high-risk capability |
 | POST | `/bridge/dispatch` | Bridge command dispatch |
 | POST | `/llm/reload` | Reload user LLM env |
-| GET | `/llm/user_settings` | User LLM settings (`role_id`, optional `session_id`) |
-| POST | `/llm/user_settings` | Save user LLM settings → `RoleInfo` |
+| GET | `/llm/user_settings` | 用户模型设置（`role_id` 必填，`session_id` 可选）。`ollamaBaseUrlSource` 标注来源，`ollamaAutomaticBaseUrl` 供清空后的预览使用 |
+| POST | `/llm/user_settings` | 保存后返回 `RoleInfo`。省略 `ollamaBaseUrl` 保持原设置，空字符串清除手动覆盖 |
+| GET | `/llm/ollama_endpoint` | 经鉴权读取当前生效的地址（JSON 字符串），无需角色。自检和修复按已保存地址、启动环境、默认 11434 的优先级使用内核的选择。无法读取时单独提示 |
 | GET | `/llm/ollama_models` | List Ollama models (optional `ollama_base_url`) |
 | POST | `/llm/session_model` | Session Ollama model override |
 

@@ -25,6 +25,7 @@ export default {
   dataDirectory: '数据目录',
   normal: '正常',
   attention: '需要处理',
+  addressUnavailable: '未能从内核读取模型地址。请检查内核连接后重新自检。',
   modelUnavailable: '本地模型服务未连接，请检查“模型与连接”以及 Ollama 是否启动。',
   dataUnavailable: '数据目录暂时无法写入，请检查磁盘空间和目录权限。',
   file: '日志文件',

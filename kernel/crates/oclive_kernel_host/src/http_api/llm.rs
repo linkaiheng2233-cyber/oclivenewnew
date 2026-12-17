@@ -116,6 +116,12 @@ pub(crate) async fn llm_probe_cloud_route(
         })
 }
 
+// Diagnostics also run before a role is imported. Avoid loading a role,
+// creating a session or probing the model just to resolve the address.
+pub(crate) async fn llm_ollama_endpoint_route(State(state): State<Arc<AppState>>) -> Json<String> {
+    Json(crate::domain::user_llm_env::ollama_base_from_db_or_env(&state).await)
+}
+
 pub(crate) async fn llm_ollama_models_route(
     State(state): State<Arc<AppState>>,
     Query(q): Query<OllamaModelsQuery>,

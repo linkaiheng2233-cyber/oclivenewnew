@@ -72,6 +72,18 @@ export function useModelManagerBody(options: {
 
   const providerTab = ref<'local' | 'cloud'>('local')
   const ollamaBaseUrl = ref('')
+  const ollamaPreviewUrl = computed(() => ollamaBaseUrl.value.trim() || settings.value?.ollamaAutomaticBaseUrl || '')
+  const ollamaAddressChanged = computed(() => ollamaBaseUrl.value.trim() !== settings.value?.ollamaBaseUrl.trim())
+  const ollamaAddressHint = computed(() => {
+    if (ollamaAddressChanged.value)
+      return ollamaBaseUrl.value.trim() ? 'modelManager.addressPending' : 'modelManager.addressResetPending'
+    switch (settings.value?.ollamaBaseUrlSource) {
+      case 'settings': return 'modelManager.addressSaved'
+      case 'environment': return 'modelManager.addressEnvironment'
+      case 'default': return 'modelManager.addressDefault'
+      default: return 'modelManager.addressEffective'
+    }
+  })
   const localModelsDir = ref('')
   const selectedLocalModel = ref('')
   const remoteUrl = ref('')
@@ -428,7 +440,7 @@ export function useModelManagerBody(options: {
     const request = new AbortController()
     ollamaListRequest = request
     const generation = ++ollamaModelsLoadGeneration
-    const requestBaseUrl = ollamaBaseUrl.value.trim()
+    const requestBaseUrl = ollamaPreviewUrl.value
     ollamaListState.value = 'checking'
     try {
       const models = await listOllamaModels(requestBaseUrl, {
@@ -437,7 +449,7 @@ export function useModelManagerBody(options: {
       })
       if (
         generation !== ollamaModelsLoadGeneration
-        || ollamaBaseUrl.value.trim() !== requestBaseUrl
+        || ollamaPreviewUrl.value !== requestBaseUrl
       ) {
         return
       }
@@ -456,7 +468,7 @@ export function useModelManagerBody(options: {
     catch (e) {
       if (
         generation === ollamaModelsLoadGeneration
-        && ollamaBaseUrl.value.trim() === requestBaseUrl
+        && ollamaPreviewUrl.value === requestBaseUrl
       ) {
         ollamaListState.value = 'error'
         if (opts?.userInitiated || settings.value?.localRuntimeMode !== 'performance') {
@@ -529,7 +541,7 @@ export function useModelManagerBody(options: {
     try {
       const name = await importGgufToOllama({
         filePath: path,
-        ollamaBaseUrl: ollamaBaseUrl.value,
+        ollamaBaseUrl: ollamaPreviewUrl.value,
       })
       showToast('success', t('modelManager.importOk', { name }))
       selectedLocalModel.value = name
@@ -549,7 +561,7 @@ export function useModelManagerBody(options: {
       const path = sel.slice('file:'.length)
       const name = await importGgufToOllama({
         filePath: path,
-        ollamaBaseUrl: ollamaBaseUrl.value,
+        ollamaBaseUrl: ollamaPreviewUrl.value,
       })
       return name
     }
@@ -783,7 +795,8 @@ export function useModelManagerBody(options: {
         const info = await saveLlmUserSettings({
           roleId,
           provider: 'local',
-          ollamaBaseUrl: ollamaBaseUrl.value.trim(),
+          // Omission preserves inheritance. An explicit empty string clears a saved override.
+          ...(ollamaAddressChanged.value ? { ollamaBaseUrl: ollamaBaseUrl.value.trim() } : {}),
           localModelsDir: localModelsDir.value.trim(),
           localModelPath: local.localModelPath,
           adultContentAcknowledged,
@@ -944,6 +957,8 @@ export function useModelManagerBody(options: {
     ollamaListState,
     ollamaListStatusKey,
     ollamaBaseUrl,
+    ollamaAddressChanged,
+    ollamaAddressHint,
     ollamaModels,
     ollamaModelsLoadGeneration,
     onProbeCloud,

@@ -279,25 +279,37 @@ impl KernelHttpClient {
     pub async fn get_global_ollama_model_via_http(
         conn: &KernelConnection,
     ) -> Result<GlobalOllamaModelDto, AppError> {
+        Self::get_llm_json(conn, "llm/global_ollama_model").await
+    }
+
+    pub(crate) async fn ollama_endpoint_via_http(
+        conn: &KernelConnection,
+    ) -> Result<String, AppError> {
+        Self::get_llm_json(conn, "llm/ollama_endpoint").await
+    }
+
+    async fn get_llm_json<T: serde::de::DeserializeOwned>(
+        conn: &KernelConnection,
+        route: &str,
+    ) -> Result<T, AppError> {
         if !Self::ensure_healthy(conn).await {
             return Err(Self::offline_err());
         }
         let res = conn
             .http_client()
-            .get(format!("{}/llm/global_ollama_model", conn.base_url))
+            .get(format!("{}/{route}", conn.base_url))
             .send()
             .await
-            .map_err(|e| Self::map_send_err(&conn.base_url, "llm/global_ollama_model GET", e))?;
+            .map_err(|e| Self::map_send_err(&conn.base_url, &format!("{route} GET"), e))?;
         let status = res.status();
         let text = res
             .text()
             .await
-            .map_err(|e| AppError::OllamaError(format!("llm/global_ollama_model body: {e}")))?;
+            .map_err(|e| AppError::OllamaError(format!("{route} body: {e}")))?;
         if !status.is_success() {
             return Err(app_error_from_http_response(status.as_u16(), &text));
         }
-        serde_json::from_str(&text)
-            .map_err(|e| AppError::OllamaError(format!("llm/global_ollama_model JSON: {e}")))
+        serde_json::from_str(&text).map_err(|e| AppError::OllamaError(format!("{route} JSON: {e}")))
     }
 
     pub async fn set_global_ollama_model_via_http(
