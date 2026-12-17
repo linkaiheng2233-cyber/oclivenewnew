@@ -181,10 +181,10 @@ function openRecoveryFromNotice(): void {
         <button class="nav-button" :class="{ active: page === 'roles' }" type="button" :disabled="blocked" @click="openLibrary">
           <MumuFeatureIcon name="library" />{{ t('workspace.library') }}
         </button>
+        <p class="nav-label">
+          {{ t('workspace.myRoles') }}
+        </p>
         <div class="nav-role-list">
-          <p class="nav-label">
-            {{ t('workspace.myRoles') }}
-          </p>
           <section v-for="role in roleStore.roles" :key="role.id" class="nav-role">
             <div class="nav-role-title" :class="{ active: runtimeReady && roleStore.currentRoleId === role.id }">
               <button type="button" :disabled="blocked" @click="enterRole(role.id)">

@@ -35,6 +35,51 @@ test('resizing the conversation preserves the draft and frees the reading area',
   await expect(input).toHaveValue('Draft before resize')
 })
 
+test('role section heading stays outside a scrolled list on a short desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 })
+  await gotoApp(page)
+  const list = page.locator('.nav-role-list')
+  const label = page.locator('.nav-label')
+  const before = await label.boundingBox()
+  await list.evaluate((el) => {
+    el.style.maxHeight = '102px'
+    el.scrollTop = 21
+  })
+  expect(await list.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+  await expect(label).toBeInViewport({ ratio: 1 })
+  expect(await label.boundingBox()).toEqual(before)
+  expect(await label.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
+    await list.evaluate(el => el.getBoundingClientRect().top),
+  )
+})
+
+test('long fallback details appear once and leave the next send reachable at 640x480', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 480 })
+  await gotoApp(page)
+  await page.evaluate(() => {
+    localStorage.setItem('oclive.e2e.fallbackOnce', JSON.stringify({
+      code: 'LLM_ERROR',
+      message: `llama-server retry cooldown is active (previous failure: runtime pack not installed). ${'network detail '.repeat(80)} Ollama fallback unavailable on 11435`,
+    }))
+  })
+  const input = page.locator('#chat-user-message')
+  const send = page.getByRole('button', { name: 'Send', exact: true })
+  await input.fill('test offline')
+  await send.click()
+  const notice = page.locator('.toast .error-notice')
+  await expect(notice).toHaveCount(1)
+  await expect(notice.locator('.error-notice-heading')).toBeInViewport({ ratio: 1 })
+  await expect(notice.locator('summary')).toBeInViewport({ ratio: 1 })
+  await notice.getByText('Technical details', { exact: true }).click()
+  await expect(notice.locator('pre')).toContainText('11435')
+  await expect(notice.locator('pre')).toBeInViewport()
+  expect((await notice.locator('pre').textContent())?.match(/retry cooldown/g)).toHaveLength(1)
+  await input.fill('after recovery')
+  await send.click({ timeout: 2500 })
+  await expect(page.locator('.workspace-messages')).toContainText('Echo: after recovery')
+  await expect(notice).toHaveCount(0)
+})
+
 test('model form scrolls above its actions even with little vertical room', async ({ page }) => {
   await gotoApp(page)
   await page.locator('.nav-global').getByRole('button', { name: /Models/i }).click()

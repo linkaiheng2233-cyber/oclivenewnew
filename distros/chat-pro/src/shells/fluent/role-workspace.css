@@ -14,8 +14,8 @@ button:focus-visible, summary:focus-visible { outline:2px solid var(--accent); o
 @media(prefers-reduced-motion:reduce) { .nav-button :deep(.mumu-feature-icon) { transition:none;transform:none!important } }
 .nav-button:hover, .nav-role-title:hover { background:var(--bg-elevated); }
 .nav-button.active, .nav-role-title.active { color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); }
-.nav-role-list { flex:1; min-height:0; overflow-y:auto; padding:16px 0; }
-.nav-label { padding:0 12px; margin:8px 0 14px; font-size:11px; color:var(--text-secondary); }
+.nav-role-list { flex:1; min-height:0; overflow-y:auto; padding:4px 0 16px; }
+.nav-label { flex:none; padding:0 12px; margin:24px 0 10px; font-size:11px; color:var(--text-secondary); }
 .nav-role { margin-bottom:8px; }
 .nav-role-title { display:flex; border-radius:7px; }
 .nav-role-title button { display:flex; align-items:center; gap:9px; min-width:0; border:0; padding:9px; text-align:left; background:none; color:inherit; }
@@ -125,6 +125,16 @@ button:focus-visible, summary:focus-visible { outline:2px solid var(--accent); o
 .runtime-intro { max-height:min(27dvh,220px); overflow:auto; flex:none; }
 .runtime-intro .model-setup { margin:8px 16px; }
 .workspace-toast.toast, .panel-notice.toast { max-height:min(27dvh,220px); }
+.workspace-toast.toast--notice { max-height:min(30dvh,240px); scrollbar-gutter:stable; }
+.workspace-toast.toast--notice:has(details[open]) { max-height:min(37dvh,300px); }
+.workspace-toast :deep(.error-notice) { padding:8px 12px; }
+.workspace-toast :deep(.error-notice-heading) { gap:8px; }
+.workspace-toast :deep(.error-notice-heading p) { font-size:13px; line-height:1.45; }
+.workspace-toast :deep(.error-notice-label) { margin-bottom:2px; }
+.workspace-toast :deep(.error-notice-actions) { margin-top:4px; }
+.workspace-toast :deep(.error-notice-details) { margin-top:5px; padding-top:2px; }
+.workspace-toast :deep(.error-notice-detail-tools) { margin-top:0; }
+.workspace-toast :deep(.error-notice-details pre) { margin-top:4px; padding:6px; max-height:clamp(82px,calc(37dvh - 148px),136px); }
 .panel-notice.toast { flex:none; width:calc(100% - 32px); margin:8px 16px 0; }
 .workspace-composer :deep(.send) { min-height:44px; align-self:center; }
 .workspace-composer :deep(.input) { max-height:min(20vh,150px); overflow-y:auto; }
@@ -140,8 +150,8 @@ button:focus-visible, summary:focus-visible { outline:2px solid var(--accent); o
   .role-brand { margin:0 6px 12px; font-size:18px; }
   .nav-button { min-height:46px; padding:6px; gap:7px; font-size:13px; }
   .nav-button :deep(.mumu-feature-icon) { width:34px; height:34px; }
-  .nav-role-list { padding:8px 0; }
-  .nav-label { margin:4px 0 8px; }
+  .nav-role-list { padding:4px 0 8px; }
+  .nav-label { margin:12px 0 4px; }
   .workspace-header h1 { margin-bottom:2px; font-size:19px; }
   .library-page { padding:16px; }
   .library-tools { margin-bottom:14px; }
@@ -204,7 +214,7 @@ button:focus-visible, summary:focus-visible { outline:2px solid var(--accent); o
   .nav-button :deep(.mumu-feature-icon) { width:30px; height:30px; }
   .local-note { margin-top:4px; padding-top:8px; }
   .runtime-intro { max-height:20dvh; }
-  .workspace-toast.toast, .panel-notice.toast { max-height:20dvh; }
+  .workspace-toast.toast:not(.toast--notice), .panel-notice.toast { max-height:20dvh; }
   .workspace-help { height:calc(100dvh - 20px); max-height:calc(100dvh - 20px); }
   .workspace-modal-backdrop { padding:10px; }
   .workspace-help-header { padding:10px 16px; align-items:center; gap:10px; }

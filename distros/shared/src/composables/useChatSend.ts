@@ -2,6 +2,7 @@ import type { AppToastFn } from '@oclive/shared/composables/useAppToast'
 import type { Ref } from 'vue'
 import type { ComposerTranslation } from 'vue-i18n'
 import { toErrorPresentation } from '@oclive/shared/api/helpers'
+import { useAppToast } from '@oclive/shared/composables/useAppToast'
 import { useNarrativeScene } from '@oclive/shared/composables/useNarrativeScene'
 import { useChatStore } from '@oclive/shared/stores/chatStore'
 import { useDebugStore } from '@oclive/shared/stores/debugStore'
@@ -26,6 +27,21 @@ export function useChatSend(options: {
   const uiStore = useUiStore()
   const debugStore = useDebugStore()
   const { applyResolvedNarrativeScene } = useNarrativeScene()
+  const { toast, dismissToast } = useAppToast()
+  let lastSendNotice: typeof toast.value | undefined
+
+  function showSendNotice(type: 'error' | 'warning', summary: string, details: string) {
+    const previous = toast.value
+    options.showToast(type, summary, details)
+    lastSendNotice = toast.value === previous ? undefined : toast.value
+  }
+
+  function clearSendNotice() {
+    // Each toast has its own identity. Leave later, unrelated notices alone.
+    if (lastSendNotice === toast.value)
+      dismissToast()
+    lastSendNotice = undefined
+  }
 
   async function onSend(payload: { content: string }) {
     if (options.isContextChanging?.())
@@ -35,6 +51,7 @@ export function useChatSend(options: {
     try {
       if (roleStore.minimalRoleActive) {
         await minimal.sendMessage(userText)
+        clearSendNotice()
         return { status: 'sent' as const }
       }
       const sceneId = effectiveChatSceneId(
@@ -44,6 +61,8 @@ export function useChatSend(options: {
       const res = await chatStore.sendMessage(userText, sceneId)
       if (!res)
         return
+      if (!res.reply_is_fallback && !res.reply_stopped)
+        clearSendNotice()
       try {
         await roleStore.refreshRoleInfo()
         applyResolvedNarrativeScene()
@@ -57,7 +76,7 @@ export function useChatSend(options: {
       if (res.reply_is_fallback) {
         const detail = res.llm_fallback_reason?.trim()
         const failure = toErrorPresentation(detail, options.t('app.toast.fallbackReply'))
-        options.showToast('info', failure.summary, failure.details)
+        showSendNotice('warning', failure.summary, failure.details)
       }
       if (res.chat_persist_failed) {
         const detail = res.chat_persist_error?.trim()
@@ -73,7 +92,7 @@ export function useChatSend(options: {
     }
     catch (err) {
       const failure = toErrorPresentation(err)
-      options.showToast('error', failure.summary, failure.details)
+      showSendNotice('error', failure.summary, failure.details)
       return { status: 'failed' as const, error: err }
     }
     finally {

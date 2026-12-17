@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import { useAppToast } from './useAppToast'
 import { useChatSend } from './useChatSend'
 
 const mocks = vi.hoisted(() => ({
@@ -26,6 +27,25 @@ describe('chat without optional debug refresh', () => {
     mocks.exit.mockResolvedValue({ reply: 'done' })
     mocks.refresh.mockResolvedValue(undefined)
     mocks.debug.mockRejectedValue(new Error('optional debug unavailable'))
+  })
+
+  it('keeps unrelated notifications when a send recovers', async () => {
+    const { toast, showToast, dismissToast } = useAppToast()
+    const send = useChatSend({
+      showToast,
+      t: ((key: string) => key) as never,
+      chatInputRef: ref(null),
+      clearSceneBarsBeforeSend: vi.fn(),
+      offerSceneBarsAfterReply: vi.fn(),
+      debugDataEnabled: () => false,
+    })
+    mocks.send.mockResolvedValueOnce({ reply_is_fallback: true, llm_fallback_reason: 'offline' })
+    await send.onSend({ content: 'first' })
+    expect(toast.value.type).toBe('warning')
+    showToast('error', 'unrelated')
+    await send.onSend({ content: 'again' })
+    expect(toast.value).toMatchObject({ show: true, message: 'unrelated' })
+    dismissToast()
   })
 
   it.each(['send', 'exit'])('keeps %s successful when hidden debug services are unavailable', async (action) => {
