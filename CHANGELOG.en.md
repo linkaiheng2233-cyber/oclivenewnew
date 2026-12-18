@@ -6,6 +6,9 @@
 
 ### Fixed
 
+- **Chat Pro model address.** The model panel shows where the address came from and can restore automatic selection. Changing only the model preserves the address source. Diagnostics and repair read the active kernel address.
+- **Chat Pro chat window.** The character list heading stays visible while scrolling. Long errors have scrollable details. The corresponding notice closes when replies resume.
+
 - **Chat Pro on smaller screens.** The character panel opens on demand in narrow windows. Model actions stay below the scrolling form. Setup, notifications and settings navigation leave more room for chat and keyboard controls.
 - **Chat Pro local connections.** A saved Ollama endpoint takes priority over the launch environment and the built-in default. Clearing the override restores the inherited endpoint. Retry diagnostics retain the previous failure during cooldown.
 - **Chat Pro EXE maintenance.** The optional uninstall cleanup targets only this user's WebView data. Maintenance logs distinguish retries, completion and cleanup outcomes.
