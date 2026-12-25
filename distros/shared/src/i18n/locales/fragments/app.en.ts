@@ -90,7 +90,8 @@ export default {
       noRolesScanned:
         'No usable role packs found (roles folder empty or validation failed). Check the roles path; for dev, set OCLIVE_ROLES_DIR to the repo roles folder.',
       fallbackReply:
-        'The model did not finish. A fallback reply was shown. Send again or open Technical details to investigate.',
+        'A fallback reply was shown. Retype your message and send it when connected.',
+      fallbackRestore: 'Fallback reply shown. Once connected, select Restore text, review it and press Send.',
       chatPersistFailed:
         'Reply was sent but saving chat history failed. Your message may not appear after reload.',
       roleSwitched: 'Switched role: {id}',

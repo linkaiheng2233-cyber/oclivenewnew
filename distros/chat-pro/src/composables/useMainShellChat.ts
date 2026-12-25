@@ -64,6 +64,7 @@ export function useMainShellChat(options: {
   )
 
   const { onSend, onAdultAction } = useChatSend({
+    canRestoreDraft: resolveOcliveShell() === 'fluent',
     showToast: options.showToast,
     t: options.t,
     chatInputRef,

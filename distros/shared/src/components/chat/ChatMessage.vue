@@ -88,6 +88,7 @@ function hhmm(ts: number): string {
         </div>
         <div v-if="props.replyIsFallback && props.role === 'assistant'" class="fallback-hint">
           {{ t("chat.fallbackBadge") }}
+          <slot name="fallback-action" />
         </div>
       </div>
       <div

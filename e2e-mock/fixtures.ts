@@ -313,7 +313,7 @@ export function mockInvoke(command: string, payload: Record<string, unknown> = {
       const replyId = crypto.randomUUID()
       conversation.messages.push(
         { id: userId, session_id: sessionId, turn_index: conversation.messages.length, sender: 'user', content: userMessage, created_at: now },
-        { id: replyId, session_id: sessionId, turn_index: conversation.messages.length, sender: 'assistant', content: reply, metadata: JSON.stringify({ reply_stopped: stopped }), created_at: now },
+        { id: replyId, session_id: sessionId, turn_index: conversation.messages.length, sender: 'assistant', content: reply, metadata: JSON.stringify({ reply_stopped: stopped, reply_is_fallback: Boolean(failure) && !stopped }), created_at: now },
       )
       Object.assign(conversation.meta, { updated_at: now, message_count: conversation.messages.length, last_message_snippet: reply })
       conversations.set(sessionId, conversation)

@@ -86,7 +86,8 @@ export default {
       noRolesScanned:
         '未扫描到任何可用角色包（roles 目录为空或全部校验失败）。请检查宿主使用的 roles 路径：开发可设置环境变量 OCLIVE_ROLES_DIR 指向仓库的 roles 文件夹。',
       fallbackReply:
-        '模型未能完成回复，已显示备用短回复。可以重新发送，或查看技术详情排查。',
+        '已显示备用短回复。连接恢复后，请在输入框重新输入并发送。',
+      fallbackRestore: '已显示备用短回复。连接恢复后可点「填回原文」，确认后再发送。',
       chatPersistFailed: '回复已发送，但聊天记录保存失败，刷新后可能看不到本条消息。',
       roleSwitched: '已切换角色: {id}',
       relationSetPerScene: '已设置当前场景身份：{name}',

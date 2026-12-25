@@ -137,6 +137,12 @@ button:focus-visible, summary:focus-visible { outline:2px solid var(--accent); o
 .workspace-toast :deep(.error-notice-details pre) { margin-top:4px; padding:6px; max-height:clamp(82px,calc(37dvh - 148px),136px); }
 .panel-notice.toast { flex:none; width:calc(100% - 32px); margin:8px 16px 0; }
 .workspace-composer :deep(.send) { min-height:44px; align-self:center; }
+.workspace-messages :deep(.virtual-scroller) { padding-bottom:max(8px,env(safe-area-inset-bottom,0px)); }
+.workspace-messages :deep(.fallback-hint) { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; opacity:1; }
+.restore-question { margin-inline-start:auto; padding:4px 9px; min-height:28px; border:1px solid var(--border-light); border-radius:7px; background:var(--bg-primary); color:var(--text-primary); font-size:12px; cursor:pointer; }
+.restore-question:not(:disabled):hover { border-color:var(--accent); }
+.restore-question:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.restore-question:disabled { cursor:default; color:var(--text-secondary); }
 .workspace-composer :deep(.input) { max-height:min(20vh,150px); overflow-y:auto; }
 .conversation-header { flex:none; }
 .conversation-header small { display:block; }

@@ -190,7 +190,7 @@ defineExpose({ scrollToBottom })
       :buffer="3"
       stick-to-bottom
     >
-      <template #default="{ item }">
+      <template #default="{ item, index }">
         <div class="chat-scroller-slot">
           <ChatMessage
             :role="item.role"
@@ -201,7 +201,15 @@ defineExpose({ scrollToBottom })
             :reply-stopped="item.replyStopped"
             :aside="item.aside"
             :streaming="item.streaming"
-          />
+          >
+            <template #fallback-action>
+              <slot
+                v-if="!item.streaming && !item.replyStopped && currentMessages[index - 1]?.role === 'user'"
+                name="fallback-action"
+                :original="currentMessages[index - 1]!"
+              />
+            </template>
+          </ChatMessage>
         </div>
       </template>
     </VirtualScrollContainer>

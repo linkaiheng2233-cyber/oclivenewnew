@@ -266,7 +266,11 @@ onMounted(() => {
   const el = rootRef.value
   if (el) {
     viewportObserver = new ResizeObserver(() => {
+      const previousHeight = viewportHeight.value
       measureViewport()
+      // Expanding a notice reduces the room for the last reply without adding a row.
+      if (props.stickToBottom && viewportHeight.value < previousHeight && !userPinnedUp.value)
+        void scrollToBottom()
     })
     viewportObserver.observe(el)
   }

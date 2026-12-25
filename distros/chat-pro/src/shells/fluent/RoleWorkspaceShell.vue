@@ -114,6 +114,7 @@ useModalFocusRestore(helpOpen, helpCard, {
 })
 const blocked = computed(() => busy.value || roleSwitching.value || startupState.value !== 'ready')
 const runtimeReady = computed(() => page.value === 'chat' && !!activeSession.value && !!roleStore.currentRoleId)
+const canRestoreQuestion = computed(() => runtimeReady.value && !blocked.value && !chatListLoading.value && !chatStore.isLoading && !draft.value)
 const ui = useUiStore()
 const initialProvider = ref<'local' | 'cloud' | undefined>()
 const { effectiveTheme, toggleDarkTheme } = useOcliveAppearance()
@@ -132,6 +133,16 @@ function openConnection(provider?: 'local' | 'cloud'): void {
 function onModelSaved(roleId: string): void {
   if (roleId === roleStore.currentRoleId)
     ui.modelSetupDismissed = true
+}
+
+function restoreQuestion(original: { id: string, content: string }): void {
+  if (!canRestoreQuestion.value || !original.content.trim())
+    return
+  // Only the active transcript may supply a draft. The normal Send action owns the new turn.
+  if (!messages.value.some(message => message.role === 'user' && message.id === original.id && message.content === original.content))
+    return
+  draft.value = original.content
+  chatInputRef.value?.focusInput?.()
 }
 
 function openRecords(): void {
@@ -366,7 +377,19 @@ function openRecoveryFromNotice(): void {
                 </button>
               </div>
               <div class="workspace-messages">
-                <ChatMessageList ref="chatListRef" :key="activeChatKey" :messages="messages" :history-split-index="0" :loading="chatListLoading" :role-switching="blocked" />
+                <ChatMessageList ref="chatListRef" :key="activeChatKey" :messages="messages" :history-split-index="0" :loading="chatListLoading" :role-switching="blocked">
+                  <template #fallback-action="{ original }">
+                    <button
+                      v-if="original.content.trim()"
+                      type="button"
+                      class="restore-question"
+                      :disabled="!canRestoreQuestion"
+                      @click="restoreQuestion(original)"
+                    >
+                      {{ t(!draft ? 'chat.restoreText' : draft === original.content ? 'chat.textRestored' : 'chat.keepDraft') }}
+                    </button>
+                  </template>
+                </ChatMessageList>
               </div>
               <div class="workspace-composer">
                 <button v-if="chatStore.isLoading" class="stop-button" type="button" :disabled="chatStore.stopRequested" @click="chatStore.stopPendingSend().catch(toastAsyncError)">

@@ -20,6 +20,7 @@ export function useChatSend(options: {
   onTurnRecorded?: (userText: string) => void
   isContextChanging?: () => boolean
   debugDataEnabled?: () => boolean
+  canRestoreDraft?: boolean
 }) {
   const chatStore = useChatStore()
   const minimal = useMinimalRoleChatStore()
@@ -75,7 +76,7 @@ export function useChatSend(options: {
       }
       if (res.reply_is_fallback) {
         const detail = res.llm_fallback_reason?.trim()
-        const failure = toErrorPresentation(detail, options.t('app.toast.fallbackReply'))
+        const failure = toErrorPresentation(detail, options.t(options.canRestoreDraft ? 'app.toast.fallbackRestore' : 'app.toast.fallbackReply'))
         showSendNotice('warning', failure.summary, failure.details)
       }
       if (res.chat_persist_failed) {
