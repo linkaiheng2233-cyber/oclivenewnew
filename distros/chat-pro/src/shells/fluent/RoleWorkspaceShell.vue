@@ -55,6 +55,7 @@ const {
   onAdultAction,
   onChangeRelation,
   openSettingsView,
+  openEnvironmentCheck,
   settingsViewOpen,
   settingsFocusTab,
   openModelManager,
@@ -280,7 +281,7 @@ function openRecoveryFromNotice(): void {
         <RenderErrorBoundary v-else>
           <div :class="page === 'roles' ? 'library-page' : 'runtime-intro'" :role="page === 'roles' ? 'region' : undefined" :aria-label="page === 'roles' ? t('workspace.library') : undefined" :tabindex="page === 'roles' ? 0 : undefined">
             <StartupWarningsBanner />
-            <ModelSetupGuide v-if="startupState === 'ready'" :role-id="roleStore.currentRoleId" :ready="runtimeReady && !blocked" @configure="openConnection" />
+            <ModelSetupGuide v-if="startupState === 'ready'" :role-id="roleStore.currentRoleId" :ready="runtimeReady && !blocked" :compact="page === 'chat'" @configure="openConnection" />
             <ErrorNotice v-if="error" :error="error">
               <button type="button" @click="error = null">
                 {{ t('workspace.close') }}
@@ -403,7 +404,7 @@ function openRecoveryFromNotice(): void {
       </section>
     </div>
 
-    <ModelManagerPanel v-if="modelManagerOpen" ref="modelManagerPanel" :visible="modelManagerOpen" :initial-provider="initialProvider" @saved="onModelSaved" @close="closeModelManager" @open-settings="() => { closeModelManager(); openSettingsView() }">
+    <ModelManagerPanel v-if="modelManagerOpen" ref="modelManagerPanel" :visible="modelManagerOpen" :initial-provider="initialProvider" @saved="onModelSaved" @close="closeModelManager" @open-settings="openEnvironmentCheck">
       <template v-if="!helpOpen && !shortcutHelpOpen" #notice>
         <Toast v-bind="toast" class="panel-notice" inline recovery-action @open-recovery="openRecoveryFromNotice" />
       </template>

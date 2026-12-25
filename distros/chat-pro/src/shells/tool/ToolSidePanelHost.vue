@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { MainShellSettingsTab } from '../../composables/useMainShellWindows'
 import UiSidePanel from '@oclive/shared/components/ui/UiSidePanel.vue'
 import { useRoleStore } from '@oclive/shared/stores/roleStore'
 import { useUiStore } from '@oclive/shared/stores/uiStore'
@@ -17,7 +18,7 @@ const props = defineProps<{
   open: boolean
   activeTab: SidePanelTab
   pluginsSubview: PluginsPanelSubview
-  settingsFocusTab?: 'general' | 'plugins' | 'storage' | null
+  settingsFocusTab?: MainShellSettingsTab | null
 }>()
 
 const emit = defineEmits<{

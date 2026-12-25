@@ -42,7 +42,7 @@ export function useModelManagerBody(options: {
 } = {}) {
   const roleStore = useRoleStore()
   const { t } = useI18n()
-  const { showToast } = useAppToast()
+  const { showToast, toast, dismissToast } = useAppToast()
 
   const loading = ref(false)
   const saving = ref(false)
@@ -74,15 +74,18 @@ export function useModelManagerBody(options: {
   const ollamaBaseUrl = ref('')
   const ollamaPreviewUrl = computed(() => ollamaBaseUrl.value.trim() || settings.value?.ollamaAutomaticBaseUrl || '')
   const ollamaAddressChanged = computed(() => ollamaBaseUrl.value.trim() !== settings.value?.ollamaBaseUrl.trim())
-  const ollamaAddressHint = computed(() => {
-    if (ollamaAddressChanged.value)
-      return ollamaBaseUrl.value.trim() ? 'modelManager.addressPending' : 'modelManager.addressResetPending'
+  const activeAddressHint = computed(() => {
     switch (settings.value?.ollamaBaseUrlSource) {
       case 'settings': return 'modelManager.addressSaved'
       case 'environment': return 'modelManager.addressEnvironment'
       case 'default': return 'modelManager.addressDefault'
       default: return 'modelManager.addressEffective'
     }
+  })
+  const ollamaAddressHint = computed(() => {
+    if (!ollamaAddressChanged.value)
+      return activeAddressHint.value
+    return ollamaBaseUrl.value.trim() ? 'modelManager.addressPending' : 'modelManager.addressResetPending'
   })
   const localModelsDir = ref('')
   const selectedLocalModel = ref('')
@@ -880,6 +883,11 @@ export function useModelManagerBody(options: {
   }
 
   watch(ollamaBaseUrl, () => invalidateOllamaModels(), { flush: 'sync' })
+  watch(ollamaAddressChanged, (changed) => {
+    // Editing again invalidates only this form's previous save confirmation.
+    if (changed && settingsReady.value && toast.value.show && toast.value.type === 'success' && toast.value.message === t('modelManager.saveOk'))
+      dismissToast()
+  })
 
   watch(providerTab, (tab) => {
     if (loading.value)
@@ -958,6 +966,7 @@ export function useModelManagerBody(options: {
     ollamaListStatusKey,
     ollamaBaseUrl,
     ollamaAddressChanged,
+    activeAddressHint,
     ollamaAddressHint,
     ollamaModels,
     ollamaModelsLoadGeneration,

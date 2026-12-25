@@ -68,6 +68,21 @@ describe('first-run model choice', () => {
     expect(wrapper.find('.model-setup').exists()).toBe(true)
   })
 
+  it('keeps the chat hint compact and opens settings without forcing a provider', async () => {
+    const { wrapper } = start('mumu', true)
+    await wrapper.setProps({ compact: true })
+    await flushPromises()
+    expect(wrapper.find('.setup-options').exists()).toBe(false)
+    await wrapper.get('.setup-open').trigger('click')
+    expect(wrapper.emitted('configure')).toEqual([[]])
+    await wrapper.setProps({ ready: false })
+    expect(wrapper.find('.model-setup').exists()).toBe(false)
+    api.settings.mockResolvedValue({ ...emptySettings, sessionOllamaModel: 'configured:7b', ollamaReachable: false })
+    await wrapper.setProps({ ready: true })
+    await flushPromises()
+    expect(wrapper.find('.model-setup').exists()).toBe(false)
+  })
+
   it.each([
     { ...emptySettings, provider: 'cloud', remoteUrl: 'https://api.example.test/v1', remoteModel: 'saved-model', remoteTokenConfigured: true },
     { ...emptySettings, localModelPath: 'E:/models/existing.gguf' },

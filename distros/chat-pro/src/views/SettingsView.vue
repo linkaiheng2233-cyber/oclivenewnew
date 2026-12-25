@@ -18,7 +18,7 @@ const props = withDefaults(
     visible: boolean
     embedded?: boolean
     /** When set, switches the active tab (e.g. open from StatusBar identity link). */
-    focusTab?: SettingsTab | null
+    focusTab?: SettingsTab | 'environment' | null
     storageRoleId?: string
     basicWorkspace?: boolean
   }>(),
@@ -107,20 +107,16 @@ function availableTab(next: SettingsTab): SettingsTab {
 }
 
 watch(
-  () => props.focusTab,
-  (next) => {
-    if (next)
-      tab.value = availableTab(next)
+  [() => props.visible, () => props.focusTab],
+  ([open, target]) => {
+    if (!open || !target)
+      return
+    if (target === 'environment')
+      selectPage('connection')
+    else
+      tab.value = availableTab(target)
   },
   { immediate: true },
-)
-
-watch(
-  () => props.visible,
-  (open) => {
-    if (open && props.focusTab)
-      tab.value = availableTab(props.focusTab)
-  },
 )
 
 const settingsDialogRef = ref<HTMLElement | null>(null)
@@ -239,6 +235,7 @@ function openGeneralAdvancedKeybindings(): void {
             <SettingsGeneralTab
               v-if="visible && tab === 'general'"
               :general-sub-tab="generalSubTab"
+              :focus-environment="focusTab === 'environment'"
               :page="generalPage"
               :visible="visible"
               :embedded="embedded"

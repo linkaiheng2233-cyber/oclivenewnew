@@ -72,12 +72,11 @@ const {
   simplePluginManagerOpen,
   pluginsPanelSubview,
   modelManagerOpen,
-  closeModelManager,
   sidePanelOpen,
   sidePanelTab,
   closeAllSidePanels,
   onSidePanelTabChange,
-  openSettingsView,
+  openEnvironmentCheck,
   settingsFocusTab,
   allSceneOptions,
   sceneDestinationOptions,
@@ -146,11 +145,6 @@ function onOpenModels() {
 
 function onCloseSidePanel() {
   closeAllSidePanels()
-}
-
-function onOpenSettingsFromModels() {
-  closeModelManager()
-  openSettingsView()
 }
 
 const layoutWidths = getLayoutWidths()
@@ -388,7 +382,7 @@ function onSidePanelResize(deltaX: number) {
           @close="onCloseSidePanel"
           @update:active-tab="onSidePanelTabChange"
           @update:plugins-subview="pluginsPanelSubview = $event"
-          @open-settings-from-models="onOpenSettingsFromModels"
+          @open-settings-from-models="openEnvironmentCheck"
         />
       </div>
 

@@ -1,5 +1,6 @@
 export default {
   setupTitle: '先为角色连接一个模型',
+  setupOpen: '配置模型',
   setupLead: 'Chat Pro 不附带模型。先选择角色，再连接本地模型或云端 API；角色和对话记录保存在本机。',
   setupLater: '稍后设置',
   setupLocal: '使用本地模型',

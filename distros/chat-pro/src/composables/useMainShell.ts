@@ -537,6 +537,13 @@ export function useMainShell() {
     }
   })
 
+  function openEnvironmentCheck(): void {
+    closeModelManager()
+    openSettingsView()
+    if (settingsViewOpen.value)
+      settingsFocusTab.value = 'environment'
+  }
+
   function openSidePanelTab(tab: 'settings' | 'plugins' | 'models'): void {
     if (tab === 'settings') {
       openSettingsView()
@@ -632,6 +639,7 @@ export function useMainShell() {
     openShortcutHelp,
     openSettingsView,
     openSettingsToGeneral,
+    openEnvironmentCheck,
     settingsFocusTab,
     sceneTransition,
     sceneLabelForId,

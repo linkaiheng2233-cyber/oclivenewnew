@@ -37,6 +37,7 @@ const {
   ollamaListStatusKey,
   ollamaBaseUrl,
   ollamaAddressChanged,
+  activeAddressHint,
   ollamaAddressHint,
   ollamaModels,
   onProbeCloud,
@@ -255,10 +256,15 @@ function retrySettings(): void {
             type="url"
             class="mm-input"
             autocomplete="off"
-            aria-describedby="mm-address-hint"
+            :aria-describedby="ollamaAddressChanged ? 'mm-address-hint mm-active-address' : 'mm-address-hint'"
             :disabled="saving || importing"
             :placeholder="settings?.ollamaAutomaticBaseUrl"
           >
+          <div v-if="ollamaAddressChanged" id="mm-active-address" class="mm-active-endpoint">
+            <span>{{ t(activeAddressHint) }}</span>
+            <code class="mm-mono">{{ settings?.ollamaBaseUrl }}</code>
+            <span>{{ t('modelManager.diagnosticsUseSaved') }}</span>
+          </div>
           <div class="mm-address-info">
             <span id="mm-address-hint" aria-live="polite">{{ t(ollamaAddressHint) }}</span>
             <button
@@ -321,7 +327,7 @@ function retrySettings(): void {
             :data-state="ollamaListState"
             :class="{ 'mm-ok': ollamaListState === 'ready', 'mm-bad': ollamaListState === 'error' }"
           >
-            {{ t(ollamaListStatusKey) }}
+            {{ t(ollamaAddressChanged && ollamaListState === 'ready' ? 'modelManager.previewListReady' : ollamaListStatusKey) }}
           </span>
         </div>
 
@@ -851,6 +857,17 @@ function retrySettings(): void {
   font-size: 12px;
   color: var(--text-secondary);
 }
+.mm-active-endpoint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 8px 10px;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--bg-elevated, var(--bg-primary));
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
 .mm-address-info {
   display: flex;
   align-items: center;
@@ -933,6 +950,8 @@ function retrySettings(): void {
   padding-top: 16px;
   border-top: 1px solid var(--border-light);
 }
+.mm-lora-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.mm-lora-heading > .mm-btn { flex-shrink: 0; white-space: nowrap; }
 .mm-lora-heading {
   display: flex;
   align-items: flex-start;

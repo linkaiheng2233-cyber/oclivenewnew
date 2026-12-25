@@ -3,7 +3,7 @@ import { useModelManagerWindow } from '@oclive/shared/composables/useModelManage
 import { usePluginManagerWindow } from '@oclive/shared/composables/usePluginManagerWindow'
 import { ref, watch } from 'vue'
 
-export type MainShellSettingsTab = 'general' | 'plugins' | 'storage'
+export type MainShellSettingsTab = 'general' | 'plugins' | 'storage' | 'environment'
 
 export function useMainShellWindows(options: {
   pluginMarketStore: ReturnType<typeof usePluginMarketStore>
@@ -53,6 +53,8 @@ export function useMainShellWindows(options: {
   })
 
   watch(settingsViewOpen, (open) => {
+    if (!open && settingsFocusTab.value === 'environment')
+      settingsFocusTab.value = null
     if (open) {
       simplePluginManagerOpen.value = false
       modelManagerOpen.value = false

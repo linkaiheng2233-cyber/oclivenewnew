@@ -2,6 +2,7 @@ export default {
   setupTitle: 'Connect a model for your character',
   setupLead: 'Chat Pro does not include model weights. Choose a character, then connect a local model or a cloud API. Characters and chat records are stored on this device.',
   setupLater: 'Set up later',
+  setupOpen: 'Set up a model',
   setupLocal: 'Use a local model',
   setupLocalHint: 'Choose an existing GGUF file or connect an installed Ollama model. Your computer needs resources to run it.',
   setupCloud: 'Use a cloud API',

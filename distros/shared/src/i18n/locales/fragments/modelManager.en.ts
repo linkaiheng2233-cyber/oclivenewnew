@@ -146,5 +146,7 @@ export const modelManagerEn = {
   needApiKey: 'Enter an API key before saving',
   needRemoteUrl: 'Enter an API base URL',
   needRemoteModel: 'Enter a model ID',
-  openSettings: 'Environment check (settings)',
+  openSettings: 'Open environment check',
+  diagnosticsUseSaved: 'Diagnostics use the active address. Save changes before leaving.',
+  previewListReady: 'Preview address reachable. Changes not saved.',
 }

@@ -28,7 +28,7 @@ export default {
   DB_MIGRATION_FAILED:
     'Database migration failed. Back up app.db under your app data directory and retry; if it persists, check migration_failed.json and logs.',
   IO_ERROR:
-    'Local file I/O failed. Check: (1) app data dir is writable (Settings → General → Environment check); (2) antivirus/permissions; (3) do not put data on read-only media. See CONFIGURATION_FILES.md.',
+    'Local file I/O failed. Check: (1) app data dir is writable (Settings → Connection & repair → Run check); (2) antivirus/permissions; (3) do not put data on read-only media. See CONFIGURATION_FILES.md.',
   IO_ERROR_HOST_JSON:
     'Plugin bridge returned data that could not be serialized to JSON; host/plugin API mismatch. Check logs.',
   API_PLUGIN_NOT_FOUND: 'Directory plugin not found or not scanned. Check plugin id and install path.',
@@ -38,7 +38,7 @@ export default {
   KERNEL_AUTH_REQUIRED:
     'Local kernel authentication failed (usually a stale kernel left by a previous session, or a rotated kernel token). The app rebuilds the kernel connection automatically; no Ollama/API changes are needed. Restart the app if this persists.',
   LLM_ERROR:
-    'Model call failed. Check: (1) If `OCLIVE_LLM_BACKEND=ollama` (default): Ollama is running, `ollama list` / `ollama pull` matches `OLLAMA_MODEL`, and `OLLAMA_BASE_URL` is correct; (2) If **remote**: `OCLIVE_REMOTE_LLM_URL` is reachable, timeouts (`OCLIVE_REMOTE_LLM_TIMEOUT_MS`) are reasonable, and upstream is healthy. Settings → General → Environment check probes local Ollama.',
+    'Model call failed. Check: (1) If `OCLIVE_LLM_BACKEND=ollama` (default): Ollama is running, `ollama list` / `ollama pull` matches `OLLAMA_MODEL`, and `OLLAMA_BASE_URL` is correct; (2) If **remote**: `OCLIVE_REMOTE_LLM_URL` is reachable, timeouts (`OCLIVE_REMOTE_LLM_TIMEOUT_MS`) are reasonable, and upstream is healthy. Settings → Connection & repair → Run check probes local Ollama.',
   VOICE_RPC_TIMEOUT:
     'Voice plugin RPC timed out (CosyVoice warm/synth is slow). In Settings → Voice, run “Warm TTS sidecar” and wait; first synthesis may take several minutes. Optional: raise `OCLIVE_VOICE_RPC_TIMEOUT_MS` (defaults: speak 600000 / warm 900000 ms).',
   ROLE_NOT_FOUND: 'Role not found. Verify role_id and your `OCLIVE_ROLES_DIR` layout.',
@@ -55,7 +55,7 @@ export default {
   HIGH_RISK_CAPABILITY_NOT_GRANTED:
     'This high-risk capability is not granted yet (MCP transport or directory plugin process). Grant it under Plugins & backends → Agent debug, or use your distro’s explicit consent flow.',
   REMOTE_SERVICE_UNAVAILABLE:
-    'The remote HTTP plugin or sidecar is unavailable, and automatic fallback to built-in is disabled. Check that `OCLIVE_REMOTE_PLUGIN_URL` / `OCLIVE_REMOTE_LLM_URL` are reachable, re-enable fallback under Settings → General, or set `OCLIVE_REMOTE_FALLBACK_TO_BUILTIN=1`.',
+    'The remote HTTP plugin or sidecar is unavailable, and automatic fallback to built-in is disabled. Check that `OCLIVE_REMOTE_PLUGIN_URL` / `OCLIVE_REMOTE_LLM_URL` are reachable, re-enable fallback under Settings → Connection & repair, or set `OCLIVE_REMOTE_FALLBACK_TO_BUILTIN=1`.',
   OLLAMA_TIMEOUT: 'The model took too long. Try again.',
   TXN_ROLLBACK: 'Operation failed. Try again.',
   SERDE_ERROR: 'Data parse error. Try again.',

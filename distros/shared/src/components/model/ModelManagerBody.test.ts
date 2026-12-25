@@ -36,7 +36,7 @@ vi.mock('@oclive/shared/api/llmSettings', () => ({
 }))
 
 vi.mock('@oclive/shared/composables/useAppToast', () => ({
-  useAppToast: () => ({ showToast: mocks.showToast }),
+  useAppToast: () => ({ showToast: mocks.showToast, toast: { value: { show: false } }, dismissToast: vi.fn() }),
 }))
 
 vi.mock('@oclive/shared/stores/roleStore', async () => {

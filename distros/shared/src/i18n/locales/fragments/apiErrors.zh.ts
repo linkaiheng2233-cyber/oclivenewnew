@@ -28,7 +28,7 @@ export default {
   DB_MIGRATION_FAILED:
     '数据库迁移失败。请备份应用数据目录中的 app.db 后重试；若持续失败请查看 migration_failed.json 与日志。',
   IO_ERROR:
-    '本地文件读写失败。请检查：① 应用数据目录是否可写（设置 → 常规 → 环境自检）；② 杀毒/权限是否拦截；③ 勿将数据目录放在只读介质。详见 CONFIGURATION_FILES.md。',
+    '本地文件读写失败。请检查：① 应用数据目录是否可写（设置 → 连接与修复 → 运行检测）；② 杀毒/权限是否拦截；③ 勿将数据目录放在只读介质。详见 CONFIGURATION_FILES.md。',
   IO_ERROR_HOST_JSON:
     '插件桥返回的数据无法序列化为 JSON，可能是宿主与插件接口不兼容，请查看控制台日志。',
   API_PLUGIN_NOT_FOUND: '未找到该目录插件或插件未扫描到，请检查插件 id 与安装路径。',
@@ -38,7 +38,7 @@ export default {
   KERNEL_AUTH_REQUIRED:
     '本地内核鉴权失败（通常是上一次会话残留的旧内核，或内核 token 已更换）。应用会自动重建内核连接，无需修改 Ollama/API 设置；若持续出现请重启应用。',
   LLM_ERROR:
-    '模型调用失败。请确认：① 若 `OCLIVE_LLM_BACKEND=ollama`（默认）：本机已安装并启动 Ollama，`ollama list` / `ollama pull` 与 `OLLAMA_MODEL` 一致，`OLLAMA_BASE_URL` 端口正确；② 若为 **remote**：`OCLIVE_REMOTE_LLM_URL` 可达、超时 `OCLIVE_REMOTE_LLM_TIMEOUT_MS` 合理且上游可用。设置 → 常规 → 环境自检可探测本机 Ollama。',
+    '模型调用失败。请确认：① 若 `OCLIVE_LLM_BACKEND=ollama`（默认）：本机已安装并启动 Ollama，`ollama list` / `ollama pull` 与 `OLLAMA_MODEL` 一致，`OLLAMA_BASE_URL` 端口正确；② 若为 **remote**：`OCLIVE_REMOTE_LLM_URL` 可达、超时 `OCLIVE_REMOTE_LLM_TIMEOUT_MS` 合理且上游可用。设置 → 连接与修复 → 运行检测可探测本机 Ollama。',
   VOICE_RPC_TIMEOUT:
     '语音插件调用超时（CosyVoice 预热/合成较慢）。请先在 设置 → 语音交互 点「预热 TTS 侧车」并等待完成；首次合成可能需数分钟。也可提高环境变量 `OCLIVE_VOICE_RPC_TIMEOUT_MS`（默认 speak 600000 / warm 900000 ms）。',
   ROLE_NOT_FOUND: '角色不存在，请确认 role_id 与 `OCLIVE_ROLES_DIR` 下目录结构。',
@@ -55,7 +55,7 @@ export default {
   HIGH_RISK_CAPABILITY_NOT_GRANTED:
     '尚未授权该高风险能力（MCP 传输或目录插件子进程）。请在「插件与后端 → Agent 调试」中授权对应项，或由发行版提供显式确认流程。',
   REMOTE_SERVICE_UNAVAILABLE:
-    '远端 HTTP 插件或侧车不可用，且当前已关闭「远端失败时自动降级内置」。请检查 `OCLIVE_REMOTE_PLUGIN_URL` / `OCLIVE_REMOTE_LLM_URL` 等是否可达，或在设置 → 常规中重新开启降级；亦可用环境变量 `OCLIVE_REMOTE_FALLBACK_TO_BUILTIN=1`。',
+    '远端 HTTP 插件或侧车不可用，且当前已关闭「远端失败时自动降级内置」。请检查 `OCLIVE_REMOTE_PLUGIN_URL` / `OCLIVE_REMOTE_LLM_URL` 等是否可达，或在设置 → 连接与修复中重新开启降级；亦可用环境变量 `OCLIVE_REMOTE_FALLBACK_TO_BUILTIN=1`。',
   OLLAMA_TIMEOUT: '沐沐走神了，再问一次吧。',
   TXN_ROLLBACK: '操作失败，请稍后再试。',
   SERDE_ERROR: '数据解析失败，请稍后重试。',

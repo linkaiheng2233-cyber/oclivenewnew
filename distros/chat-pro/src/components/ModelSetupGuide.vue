@@ -6,8 +6,8 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MumuFeatureIcon from './MumuFeatureIcon.vue'
 
-const props = defineProps<{ roleId: string, ready: boolean }>()
-const emit = defineEmits<{ configure: [provider: 'local' | 'cloud'] }>()
+const props = defineProps<{ roleId: string, ready: boolean, compact?: boolean }>()
+const emit = defineEmits<{ configure: [provider?: 'local' | 'cloud'] }>()
 const { t } = useI18n()
 const ui = useUiStore()
 const pending = ref<'local' | 'cloud' | null>(null)
@@ -78,18 +78,28 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section v-if="!ui.modelSetupDismissed && !existing" class="model-setup" aria-labelledby="model-setup-title">
+  <section
+    v-if="!ui.modelSetupDismissed && !existing && (!compact || (ready && !checking))"
+    class="model-setup"
+    :class="{ 'model-setup--compact': compact }"
+    aria-labelledby="model-setup-title"
+  >
     <div class="setup-heading">
-      <MumuFeatureIcon name="model" />
+      <MumuFeatureIcon v-if="!compact" name="model" />
       <h2 id="model-setup-title">
         {{ t('workspace.setupTitle') }}
       </h2>
+      <button v-if="compact" type="button" class="setup-open" @click="emit('configure')">
+        {{ t('workspace.setupOpen') }}
+      </button>
       <button type="button" class="setup-later" @click="ui.modelSetupDismissed = true">
         {{ t('workspace.setupLater') }}
       </button>
     </div>
-    <p>{{ t('workspace.setupLead') }}</p>
-    <div class="setup-options">
+    <p v-if="!compact">
+      {{ t('workspace.setupLead') }}
+    </p>
+    <div v-if="!compact" class="setup-options">
       <button type="button" :aria-pressed="pending === 'local'" @click="choose('local')">
         <strong>{{ t('workspace.setupLocal') }}</strong><span>{{ t('workspace.setupLocalHint') }}</span>
       </button>
@@ -115,6 +125,10 @@ onBeforeUnmount(() => {
 .model-setup { flex-shrink:0; margin:12px 22px; padding:16px; border:1px solid var(--border-light); border-radius:12px; color:var(--text-primary); background:var(--bg-elevated,var(--bg-primary)); }
 .setup-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .setup-heading h2 { flex:1;min-width:0;line-height:1.5; }
+.model-setup.model-setup--compact { padding:6px 10px; border-radius:8px; }
+.model-setup--compact .setup-heading { gap:8px; flex-wrap:wrap; }
+.model-setup--compact h2 { font-size:13px; flex:1 1 128px; }
+.setup-open { padding:5px 9px; border:1px solid var(--border-light); border-radius:6px; background:var(--bg-primary); color:var(--text-primary); font-size:12px; }
 h2 { margin:0; font-size:16px; }
 p { margin:8px 0 0; color:var(--text-secondary); font-size:12px; line-height:1.7; }
 button { font:inherit; cursor:pointer; }

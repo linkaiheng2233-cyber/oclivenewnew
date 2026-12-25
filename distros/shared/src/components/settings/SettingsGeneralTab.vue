@@ -48,6 +48,7 @@ const props = defineProps<{
   embedded: boolean
   generalSubTab: GeneralSubTab
   basicWorkspace?: boolean
+  focusEnvironment?: boolean
   page?: string
 }>()
 const ReplyPostProcessorStatus = defineAsyncComponent(() => import('../role/ReplyPostProcessorStatus.vue'))
@@ -115,7 +116,13 @@ function onWin98SkinChange(e: Event) {
 }
 const localePreference = ref<LocalePreference>(getLocalePreference())
 
+const environmentActions = ref<HTMLElement | null>(null)
 onMounted(() => {
+  if (props.focusEnvironment && environmentActions.value) {
+    const controls = environmentActions.value
+    controls.scrollIntoView({ block: 'nearest' })
+    controls.querySelector('button')?.focus({ preventScroll: true })
+  }
   void ensureDistroUxProfileLoaded()
 })
 
@@ -409,11 +416,9 @@ async function saveForceIframe(checked: boolean) {
       <ReplyPostProcessorStatus :show-title="false" />
     </UiSection>
 
-    <UiSection v-if="activePage === 'connection'" :title="t('kernel.diagnostics.title')">
-      <KernelConnectionSettingsPanel :active="activePage === 'connection' && visible" />
-    </UiSection>
     <UiSection
       v-if="activePage === 'connection'"
+      class="sv-environment"
       :title="t('settings.envCheckTitle')"
       :description="t('settings.envCheckLead')"
     >
@@ -423,7 +428,7 @@ async function saveForceIframe(checked: boolean) {
       <p class="sv-muted sv-small">
         {{ t("settings.envCheckOllamaPullNote") }}
       </p>
-      <div class="ui-btn-group sv-env-actions">
+      <div ref="environmentActions" class="ui-btn-group sv-env-actions">
         <UiButton
           size="sm"
           variant="secondary"
@@ -566,6 +571,9 @@ async function saveForceIframe(checked: boolean) {
         </div>
       </div>
     </UiSection>
+    <UiSection v-if="activePage === 'connection'" :title="t('kernel.diagnostics.title')">
+      <KernelConnectionSettingsPanel :active="activePage === 'connection' && visible" />
+    </UiSection>
     <UiSection v-if="activePage === 'connection'" :title="t('settings.remoteFallbackSectionTitle')">
       <UiToggle :model-value="remoteFallbackChecked" :label="t('settings.remoteFallbackLabel')" :description="t('settings.remoteFallbackHelp')" :disabled="remoteFallbackLoading || !remoteFallbackReady || remoteFallbackEnvLocked" :busy="remoteFallbackSaving" @change="onRemoteFallbackToggle" />
       <p v-if="remoteFallbackEnvLocked" class="sv-muted">
@@ -619,6 +627,8 @@ async function saveForceIframe(checked: boolean) {
 .sv-scale-controls output { min-width:48px; font-size:13px; text-align:center; font-variant-numeric:tabular-nums; }
 .sv-failure-reason { font-size:13px; margin:8px 0; line-height:1.7; }
 .sv-general-page>.error-notice :deep(.ui-btn) { margin-top:10px; }
+/* Keep Help clear of the pointer when dismissing the error above this section. */
+.sv-general-page .sv-environment :deep(.ui-section__title-row) { justify-content:flex-start; }
 .sv-env-results {
   margin-top: 4px;
   padding: 10px 12px;

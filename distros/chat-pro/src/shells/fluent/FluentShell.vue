@@ -98,6 +98,7 @@ const {
   shortcutHelpOpen,
   openShortcutHelp,
   openSettingsView,
+  openEnvironmentCheck,
   settingsFocusTab,
   sceneTransition,
   sceneLabelForId,
@@ -370,12 +371,7 @@ function onLeftRailResize(deltaX: number) {
         v-if="modelManagerOpen"
         :visible="modelManagerOpen"
         @close="closeModelManager"
-        @open-settings="
-          () => {
-            closeModelManager()
-            openSettingsView()
-          }
-        "
+        @open-settings="openEnvironmentCheck"
       />
 
       <SettingsView

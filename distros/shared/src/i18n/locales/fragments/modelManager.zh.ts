@@ -134,5 +134,7 @@ export const modelManagerZh = {
   needApiKey: '请填写 API Key 后再保存',
   needRemoteUrl: '请填写 API Base URL',
   needRemoteModel: '请填写模型 ID',
-  openSettings: '环境自检（设置）',
+  openSettings: '前往环境自检',
+  diagnosticsUseSaved: '自检使用当前生效地址。离开前请先保存修改。',
+  previewListReady: '预览地址可用，尚未保存',
 }
