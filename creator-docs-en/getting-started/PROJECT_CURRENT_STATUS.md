@@ -4,7 +4,7 @@
 
 [中文](../../creator-docs/getting-started/PROJECT_CURRENT_STATUS.md)
 
-**Snapshot date**: 2026-12-18. Update when versions or delivery status change; editing this page does not create new runtime verification.
+**Snapshot date**: 2026-12-26. Update when versions or delivery status change; editing this page does not create new runtime verification.
 
 ---
 
@@ -12,8 +12,8 @@
 
 | Item | Value |
 |------|--------|
-| Desktop app semver | **0.6.0-rc.18** ([package.json](../../package.json), [Tauri config](../../distros/desktop-tauri/tauri.conf.json), [desktop manifest](../../distros/desktop-tauri/Cargo.toml) agree, for internal testing) |
-| Windows MSI numeric version | **0.6.0.18**, mapped to the desktop candidate independently of CLI/kernel versions |
+| Desktop app semver | **0.6.0-rc.19** ([package.json](../../package.json), [Tauri config](../../distros/desktop-tauri/tauri.conf.json), [desktop manifest](../../distros/desktop-tauri/Cargo.toml) agree, for internal testing) |
+| Windows MSI numeric version | **0.6.0.19**, mapped to the desktop candidate independently of CLI/kernel versions |
 | CLI / runtime / validation | **0.1.0 / 0.2.0 / 0.1.0**; [CLI](../../kernel/crates/oclive-cli/Cargo.toml), [runtime](../../kernel/crates/oclive_kernel_runtime/Cargo.toml), [validation](../../kernel/crates/oclive_validation/Cargo.toml) manifests |
 | Default HTTP API (`--api`) | `http://127.0.0.1:8420` (`GET /health` is public for readiness; all other routes require `OCLIVE_API_TOKEN` by default) |
 | User-visible change log | **[CHANGELOG.en.md](../../CHANGELOG.en.md)** (English) · **[CHANGELOG.md](../../CHANGELOG.md)** (Chinese; keep both in sync for each entry) |
@@ -21,6 +21,8 @@
 ---
 
 ## What this repo (`oclivenewnew`) delivers
+
+- **2026-12-26 Chat Pro rc.19 internal candidate.** On rc.18 the standard account retained its automatic model address across restart. On rc.19 verify restoring a question before sending, inspecting errors in a small window and distinguishing address previews from saved settings. Natural installer contention remains unobserved on the test machine.
 
 - **2026-12-18 Chat Pro rc.18 internal candidate.** The rc.17 standard-user run verified the upgrade, history and both WebView cleanup choices. Retest endpoint selection, diagnostics, recovery and narrow windows on rc.18. Retry in the same installer passed with a controlled file lock on the development machine. Natural contention remains unobserved on the test machine.
 

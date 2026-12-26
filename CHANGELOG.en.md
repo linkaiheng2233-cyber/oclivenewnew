@@ -6,6 +6,9 @@
 
 ### Fixed
 
+- **Chat Pro fallback replies.** Restore the original question for editing. Only Send starts another turn. Existing drafts and earlier messages are preserved.
+- **Chat Pro model settings.** Distinguish preview addresses from the active endpoint and open the environment check directly. Small windows keep the composer, error details and refresh buttons usable.
+
 - **Chat Pro model address.** The model panel shows where the address came from and can restore automatic selection. Changing only the model preserves the address source. Diagnostics and repair read the active kernel address.
 - **Chat Pro chat window.** The character list heading stays visible while scrolling. Long errors have scrollable details. The corresponding notice closes when replies resume.
 
