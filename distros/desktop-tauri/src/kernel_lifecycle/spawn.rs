@@ -4,6 +4,7 @@ use crate::kernel_lifecycle::connection::KernelConnection;
 use oclive_kernel_host::domain::host_profile::{
     load_host_profile_from_env, HostProfile, ENV_DISTRO_ID, ENV_DISTRO_PROFILE,
 };
+use oclive_kernel_host::domain::user_llm_env::startup_ollama_base;
 use oclive_kernel_runtime::{
     ensure_app_data_dir, find_app_data_dir_for_host, parse_distro_requirements_file,
     KernelCandidate, KernelTier, ENV_HTTP_API_MOCK_LLM, ENV_ROLES_DIR,
@@ -163,6 +164,15 @@ fn append_distro_env(
     }
 }
 
+// The shell may already have copied a manual DB setting into its process
+// environment. Never promote that setting to the child's automatic fallback.
+fn set_kernel_ollama_env(cmd: &mut Command, startup_base: Option<&str>) {
+    match startup_base {
+        Some(base) => cmd.env("OLLAMA_BASE_URL", base),
+        None => cmd.env_remove("OLLAMA_BASE_URL"),
+    };
+}
+
 fn spawn_error(binary: &Path, error: io::Error) -> String {
     let detail = format!("spawn {}: {error}", binary.display());
     #[cfg(windows)]
@@ -218,6 +228,7 @@ pub async fn spawn_kernel(
     ) {
         cmd.env(k, v);
     }
+    set_kernel_ollama_env(&mut cmd, startup_ollama_base());
     #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
@@ -257,6 +268,23 @@ pub fn tier_label(tier: KernelTier) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn kernel_inherits_only_the_original_ollama_override() {
+        let saved = "http://127.0.0.1:11435";
+        for startup in [None, Some("http://127.0.0.1:11436"), Some(saved)] {
+            let mut cmd = Command::new("kernel");
+            cmd.env("OLLAMA_BASE_URL", saved);
+            set_kernel_ollama_env(&mut cmd, startup);
+            // An explicit removal is required. An absent entry would still
+            // inherit the shell's current address when the child starts.
+            let entry = cmd.get_envs().find(|(key, _)| *key == "OLLAMA_BASE_URL");
+            assert_eq!(
+                entry.map(|(_, value)| value),
+                Some(startup.map(std::ffi::OsStr::new))
+            );
+        }
+    }
 
     #[cfg(windows)]
     #[test]

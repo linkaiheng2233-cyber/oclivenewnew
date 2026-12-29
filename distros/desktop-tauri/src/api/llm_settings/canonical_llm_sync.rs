@@ -2,7 +2,8 @@
 
 use oclive_kernel_host::domain::user_llm_env::{
     apply_user_llm_env, KEY_LOCAL_LORA_ADAPTER_ID, KEY_LOCAL_LORA_ADAPTER_PATH,
-    KEY_LOCAL_MODELS_DIR, KEY_LOCAL_MODEL_PATH, KEY_REMOTE_TOKEN, LLM_APP_SETTING_KEYS,
+    KEY_LOCAL_MODELS_DIR, KEY_LOCAL_MODEL_PATH, KEY_OLLAMA_BASE, KEY_REMOTE_TOKEN,
+    LLM_APP_SETTING_KEYS,
 };
 use oclive_kernel_host::infrastructure::user_llm_secrets::{read_token_file, write_token_file};
 use oclive_kernel_host::state::{is_managed_legacy_models_path, AppState};
@@ -11,7 +12,10 @@ use std::path::{Path, PathBuf};
 fn setting_supports_explicit_clear(key: &str) -> bool {
     matches!(
         key,
-        KEY_LOCAL_MODEL_PATH | KEY_LOCAL_LORA_ADAPTER_ID | KEY_LOCAL_LORA_ADAPTER_PATH
+        KEY_OLLAMA_BASE
+            | KEY_LOCAL_MODEL_PATH
+            | KEY_LOCAL_LORA_ADAPTER_ID
+            | KEY_LOCAL_LORA_ADAPTER_PATH
     )
 }
 

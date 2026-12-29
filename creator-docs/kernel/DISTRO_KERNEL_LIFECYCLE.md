@@ -184,6 +184,8 @@ See also `kernel status|promote|rollback`.
 | GET | `/llm/ollama_models` | List Ollama models (optional `ollama_base_url`) |
 | POST | `/llm/session_model` | Session Ollama model override |
 
+桌面端启动或重启内核时，只传递应用启动时收到的 `OLLAMA_BASE_URL`。如果启动时未指定地址，清除手动设置并保存后立即使用 `http://localhost:11434`。如果启动环境与手动地址相同，恢复自动选择只改变来源。保存前刷新模型列表可以预览候选地址，聊天与自检继续使用当前生效地址。
+
 ## E2E scenarios
 
 Run from repo root (requires built `oclive-kernel-server`):

@@ -62,10 +62,17 @@ static INITIAL_OLLAMA_BASE: Lazy<Option<String>> = Lazy::new(|| {
         .filter(|s| !s.is_empty())
 });
 
+/// Original environment override, before applying any saved settings. A child
+/// kernel must inherit this override only, so it can resolve its own defaults.
+#[must_use]
+pub fn startup_ollama_base() -> Option<&'static str> {
+    INITIAL_OLLAMA_BASE.as_deref()
+}
+
 fn ollama_endpoint(saved: Option<&str>) -> (&str, &'static str) {
     match saved.map(str::trim).filter(|s| !s.is_empty()) {
         Some(url) => (url, "settings"),
-        None => match INITIAL_OLLAMA_BASE.as_deref() {
+        None => match startup_ollama_base() {
             Some(url) => (url, "environment"),
             None => ("http://localhost:11434", "default"),
         },

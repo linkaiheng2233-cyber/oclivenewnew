@@ -38,7 +38,7 @@ fn write_role(root: &std::path::Path, id: &str, binding: &str) {
 async fn desktop_reads_live_ollama_endpoint_without_a_role_or_shell_environment_change() {
     use oclive_kernel_host::domain::user_llm_env::KEY_OLLAMA_BASE;
     let directory = TempDir::new().unwrap();
-    let roles = directory.path().join("roles");
+    let roles = directory.path().join("fixture-role-library");
     std::fs::create_dir_all(&roles).unwrap();
     let state = Arc::new(
         AppStateBuilder::in_memory_test(

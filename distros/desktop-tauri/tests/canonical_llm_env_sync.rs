@@ -1,10 +1,14 @@
 //! A separate integration-test process owns the canonical path and LLM environment.
 
-use oclive_kernel_host::domain::user_llm_env::{KEY_LLM_PROVIDER, KEY_OLLAMA_BASE};
+use oclive_kernel_host::domain::user_llm_env::{
+    startup_ollama_base, KEY_LLM_PROVIDER, KEY_OLLAMA_BASE,
+};
 use oclive_kernel_host::infrastructure::MockLlmClient;
 use oclive_kernel_host::service::llm_settings::reload_llm_user_env_impl;
 use oclive_kernel_host::state::AppState;
-use oclivenewnew_tauri::api::llm_settings::seed_shell_llm_from_canonical;
+use oclivenewnew_tauri::api::llm_settings::{
+    seed_shell_llm_from_canonical, sync_shell_llm_settings_to_canonical,
+};
 use std::ffi::OsString;
 use std::sync::Arc;
 
@@ -52,6 +56,8 @@ async fn canonical_seed_marks_and_applies_shell_llm_environment() {
     std::fs::create_dir_all(&app_data).expect("canonical app data");
     std::fs::create_dir_all(&roles).expect("isolated roles");
     std::env::set_var("OCLIVE_APP_DATA", &app_data);
+    let startup = "http://127.0.0.1:33333";
+    std::env::set_var("OLLAMA_BASE_URL", startup);
 
     let db_path = app_data.join("app.db");
     let url = format!("sqlite:{}?mode=rwc", db_path.display());
@@ -116,4 +122,30 @@ async fn canonical_seed_marks_and_applies_shell_llm_environment() {
         Ok("http://127.0.0.1:22222")
     );
     assert_eq!(std::env::var("OCLIVE_LLM_BACKEND").as_deref(), Ok("ollama"));
+    assert_eq!(startup_ollama_base(), Some(startup));
+
+    // A deliberate reset must reach the canonical DB, and survive a later
+    // seed even when the receiving shell still has a stale manual setting.
+    state
+        .db_manager
+        .upsert_app_setting(KEY_OLLAMA_BASE, "")
+        .await
+        .expect("reset");
+    sync_shell_llm_settings_to_canonical(&state).await;
+    state
+        .db_manager
+        .upsert_app_setting(KEY_OLLAMA_BASE, "http://127.0.0.1:11111")
+        .await
+        .expect("stale shell");
+    seed_shell_llm_from_canonical(&state).await;
+    assert_eq!(
+        state
+            .db_manager
+            .get_app_setting(KEY_OLLAMA_BASE)
+            .await
+            .expect("read reset")
+            .as_deref(),
+        Some("")
+    );
+    assert_eq!(std::env::var("OLLAMA_BASE_URL").as_deref(), Ok(startup));
 }

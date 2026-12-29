@@ -103,6 +103,8 @@ Bundled fail + shared OK → suspect **distro binary**; both fail → suspect **
 | GET/POST | `/llm/user_settings` | GET includes `ollamaBaseUrlSource` and `ollamaAutomaticBaseUrl`. Omit `ollamaBaseUrl` on save to preserve inheritance. Send an empty string to clear an override. |
 | GET/POST | `/chat/*`, `/user_identity/*`, `/llm/*`, … | See ZH SSOT for full list |
 
+When the desktop app starts or restarts a kernel, it passes only the `OLLAMA_BASE_URL` it received at launch. If unset, clearing and saving a manual override immediately selects `http://localhost:11434`. If the launch environment specifies the same address as the override, only the source changes. Refreshing the model list can preview the candidate before saving. Chat and diagnostics continue to use the active address.
+
 ## E2E
 
 ```bash
