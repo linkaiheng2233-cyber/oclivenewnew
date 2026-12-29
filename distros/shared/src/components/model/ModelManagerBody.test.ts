@@ -219,6 +219,39 @@ describe('model manager async ownership', () => {
     expect(mocks.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ ollamaBaseUrl: '' }))
   })
 
+  it('removes the manual override even when the automatic address is identical', async () => {
+    const url = 'http://127.0.0.1:11435'
+    const settings = { ...settingsFor(url), ollamaAutomaticBaseUrl: url }
+    mocks.getSettings
+      .mockResolvedValueOnce({ ...settings, ollamaBaseUrlSource: 'settings' })
+      .mockResolvedValue({ ...settings, ollamaBaseUrlSource: 'environment' })
+    const wrapper = mountManager()
+    await flushMicrotasks()
+    await wrapper.get('.mm-reset-address').trigger('click')
+    expect(wrapper.get('#mm-address-hint').text()).toBe('modelManager.addressResetSame')
+    expect(wrapper.get('#mm-active-address').text()).toContain(url)
+    expect(mocks.saveSettings).not.toHaveBeenCalled()
+    const save = wrapper.get('.mm-footer ui-button-stub')
+    await save.trigger('click')
+    await flushMicrotasks()
+    expect(mocks.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ ollamaBaseUrl: '' }))
+    expect(wrapper.get('#mm-address-hint').text()).toBe('modelManager.addressEnvironment')
+    expect(wrapper.find('.mm-reset-address').exists()).toBe(false)
+    await save.trigger('click')
+    await flushMicrotasks()
+    expect(mocks.saveSettings).toHaveBeenCalledTimes(2)
+    expect(mocks.saveSettings.mock.calls[1][0]).not.toHaveProperty('ollamaBaseUrl')
+  })
+
+  it('does not assume a default port when an older kernel omits the automatic address', async () => {
+    mocks.getSettings.mockResolvedValue({ ...settingsFor('http://localhost:11435'), ollamaBaseUrlSource: 'settings' })
+    const wrapper = mountManager()
+    await flushMicrotasks()
+    await wrapper.get('.mm-reset-address').trigger('click')
+    expect(wrapper.get('#mm-address-hint').text()).toBe('modelManager.addressResetUnknown')
+    expect(mocks.saveSettings).not.toHaveBeenCalled()
+  })
+
   it('signals saved setup only after settings are actually persisted', async () => {
     const settings = settingsFor('http://local.test')
     settings.sessionOllamaModel = 'chosen:7b'

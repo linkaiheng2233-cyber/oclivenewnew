@@ -72,7 +72,8 @@ export function useModelManagerBody(options: {
 
   const providerTab = ref<'local' | 'cloud'>('local')
   const ollamaBaseUrl = ref('')
-  const ollamaPreviewUrl = computed(() => ollamaBaseUrl.value.trim() || settings.value?.ollamaAutomaticBaseUrl || '')
+  const automaticAddress = computed(() => settings.value?.ollamaAutomaticBaseUrl?.trim() || '')
+  const ollamaPreviewUrl = computed(() => ollamaBaseUrl.value.trim() || automaticAddress.value)
   const ollamaAddressChanged = computed(() => ollamaBaseUrl.value.trim() !== settings.value?.ollamaBaseUrl.trim())
   const activeAddressHint = computed(() => {
     switch (settings.value?.ollamaBaseUrlSource) {
@@ -85,7 +86,13 @@ export function useModelManagerBody(options: {
   const ollamaAddressHint = computed(() => {
     if (!ollamaAddressChanged.value)
       return activeAddressHint.value
-    return ollamaBaseUrl.value.trim() ? 'modelManager.addressPending' : 'modelManager.addressResetPending'
+    if (ollamaBaseUrl.value.trim())
+      return 'modelManager.addressPending'
+    if (!automaticAddress.value)
+      return 'modelManager.addressResetUnknown'
+    return automaticAddress.value === settings.value?.ollamaBaseUrl.trim()
+      ? 'modelManager.addressResetSame'
+      : 'modelManager.addressResetPending'
   })
   const localModelsDir = ref('')
   const selectedLocalModel = ref('')
@@ -965,6 +972,7 @@ export function useModelManagerBody(options: {
     ollamaListState,
     ollamaListStatusKey,
     ollamaBaseUrl,
+    automaticAddress,
     ollamaAddressChanged,
     activeAddressHint,
     ollamaAddressHint,

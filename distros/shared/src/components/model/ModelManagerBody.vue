@@ -36,6 +36,7 @@ const {
   ollamaListState,
   ollamaListStatusKey,
   ollamaBaseUrl,
+  automaticAddress,
   ollamaAddressChanged,
   activeAddressHint,
   ollamaAddressHint,
@@ -258,7 +259,7 @@ function retrySettings(): void {
             autocomplete="off"
             :aria-describedby="ollamaAddressChanged ? 'mm-address-hint mm-active-address' : 'mm-address-hint'"
             :disabled="saving || importing"
-            :placeholder="settings?.ollamaAutomaticBaseUrl"
+            :placeholder="automaticAddress"
           >
           <div v-if="ollamaAddressChanged" id="mm-active-address" class="mm-active-endpoint">
             <span>{{ t(activeAddressHint) }}</span>
@@ -266,7 +267,7 @@ function retrySettings(): void {
             <span>{{ t('modelManager.diagnosticsUseSaved') }}</span>
           </div>
           <div class="mm-address-info">
-            <span id="mm-address-hint" aria-live="polite">{{ t(ollamaAddressHint) }}</span>
+            <span id="mm-address-hint" aria-live="polite">{{ t(ollamaAddressHint, { address: automaticAddress }) }}</span>
             <button
               v-if="ollamaBaseUrl.trim() && (ollamaAddressChanged || !['default', 'environment'].includes(settings?.ollamaBaseUrlSource ?? ''))"
               type="button"
@@ -870,6 +871,7 @@ function retrySettings(): void {
 }
 .mm-address-info {
   display: flex;
+  overflow-wrap: anywhere;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
