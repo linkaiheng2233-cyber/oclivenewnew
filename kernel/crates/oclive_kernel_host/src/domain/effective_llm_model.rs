@@ -24,10 +24,7 @@ pub fn is_usable_ollama_model_id(model: &str) -> bool {
             return false;
         }
     }
-    if t.starts_with('/') || t.starts_with("\\\\") {
-        return false;
-    }
-    true
+    !(t.starts_with('/') || t.starts_with("\\\\"))
 }
 
 /// Session DB override → saved cloud model → pack/env/global fallback chain (policy resolution, not path lookup).

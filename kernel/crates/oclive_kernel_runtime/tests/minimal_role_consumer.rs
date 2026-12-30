@@ -257,7 +257,7 @@ impl LlmBase for RecordingLlm {
 fn complete_text(
     future: impl std::future::Future<Output = Result<String, MinimalRoleTextError>>,
 ) -> Result<String, MinimalRoleTextError> {
-    let mut future = Box::pin(future);
+    let mut future = std::pin::pin!(future);
     let mut context = Context::from_waker(Waker::noop());
     match future.as_mut().poll(&mut context) {
         Poll::Ready(result) => result,
@@ -416,7 +416,7 @@ fn shared_text_waits_for_each_local_base_and_keeps_model_input_alive() {
     let consumer = MinimalRoleTextConsumer::new(&role, &prompt, &llm).unwrap();
     let owned_text = String::from("Local model input.\r\n");
     let materials = [owned_text.as_str()];
-    let mut future = Box::pin(consumer.generate(PromptBaseRequest {
+    let mut future = std::pin::pin!(consumer.generate(PromptBaseRequest {
         materials: &materials,
         requirements: "Keep the subject.",
     }));

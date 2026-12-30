@@ -437,7 +437,7 @@ fn normal_empty_results_and_all_failure_reasons_remain_distinguishable_without_r
                     context: None
                 }
             )),
-            error.clone().map_or_else(|| Ok(None), Err)
+            error.clone().map_or(Ok(None), Err)
         );
         assert_eq!(
             ready(EventBase::analyze(
@@ -447,7 +447,7 @@ fn normal_empty_results_and_all_failure_reasons_remain_distinguishable_without_r
                     context: None
                 }
             )),
-            error.clone().map_or_else(|| Ok(None), Err)
+            error.clone().map_or(Ok(None), Err)
         );
         assert_eq!(
             ready(PromptBase::assemble(

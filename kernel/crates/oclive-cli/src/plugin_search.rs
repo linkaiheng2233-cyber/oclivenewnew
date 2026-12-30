@@ -101,13 +101,9 @@ fn matches_keyword(v: &Value, id: &str, kw: &str) -> bool {
             return true;
         }
     }
-    if parse_provides(v)
+    parse_provides(v)
         .iter()
         .any(|p| p.to_ascii_lowercase().contains(&k))
-    {
-        return true;
-    }
-    false
 }
 
 fn collect_hits(

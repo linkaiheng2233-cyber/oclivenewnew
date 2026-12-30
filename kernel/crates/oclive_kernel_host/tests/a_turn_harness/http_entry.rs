@@ -177,7 +177,7 @@ pub(super) async fn post(
                 .map_err(|e| e.to_string())?,
         )
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|never| match never {})
 }
 
 fn events(raw: &str) -> Result<Vec<(String, Value)>, String> {

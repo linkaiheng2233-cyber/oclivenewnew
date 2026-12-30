@@ -302,14 +302,10 @@ pub fn is_managed_legacy_models_path(stored: &Path, canonical: &Path, app_data: 
     }
     let brand = brand_parent_for_app_data(app_data);
     let legacy_root = tauri_legacy_app_data_dir();
-    if (stored.starts_with(&brand) || stored.starts_with(&legacy_root))
+    (stored.starts_with(&brand) || stored.starts_with(&legacy_root))
         && stored
             .file_name()
             .is_some_and(|n| n.eq_ignore_ascii_case("models"))
-    {
-        return true;
-    }
-    false
 }
 
 /// Move weights from a legacy folder into `canonical`, then remove the source dir when empty.

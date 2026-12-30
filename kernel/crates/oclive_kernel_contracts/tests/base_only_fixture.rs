@@ -48,7 +48,7 @@ impl std::task::Wake for WakeCounter {
 /// through the `Context` it was given. A fixture that ignored its `Context` would fail
 /// here rather than pass through blind re-polling. No executor, timer or sleep is used.
 fn drive<F: Future>(future: F) -> (usize, usize, F::Output) {
-    let mut future = Box::pin(future);
+    let mut future = std::pin::pin!(future);
     let wake_counter = Arc::new(WakeCounter::default());
     let waker = Waker::from(Arc::clone(&wake_counter));
     let mut cx = Context::from_waker(&waker);
