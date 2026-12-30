@@ -364,6 +364,9 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       - name: clippy oclive-cli
         run: cargo clippy --locked -p oclive-cli --all-targets -- -D warnings
+      - name: Fetch locked dependencies for the offline SDK test
+        # The external SDK fixture runs cargo metadata for every target, even on Linux.
+        run: cargo fetch --locked
       - name: test oclive-cli
         # CLI E2E tests spawn nested Cargo builds. Serial test execution avoids package-cache
         # lock contention; the full crate run already includes kernel_ensure_plan_snapshot.
