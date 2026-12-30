@@ -1,4 +1,6 @@
 [workspace]
+# oclive_sqlx joins via the Host path dependency and remains a default member.
+# Listing the facade explicitly would also enroll its nested vendored driver.
 exclude = ["kernel/crates/oclive_sqlx/vendor/sqlx-sqlite"]
 members = [
     "kernel/crates/oclive_validation",
@@ -12,7 +14,6 @@ members = [
     "kernel/crates/oclive_kernel_host",
     "kernel/crates/oclive_kernel_server",
     "kernel/crates/oclive-cli",
-    "kernel/crates/oclive_sqlx",
     "distros/desktop-tauri",
     "kernel/fuzz",
 ]

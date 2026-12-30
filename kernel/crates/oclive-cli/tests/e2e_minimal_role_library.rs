@@ -59,6 +59,42 @@ fn generated_library_runs_minimal_text_and_keeps_rich_entry() {
     print!("{stdout}");
     eprint!("{stderr}");
     assert!(result.status.success(), "consumer exit: {}", result.status);
+    // A populated registry cache must not hide a fallback to the upstream driver.
+    let metadata = Command::new("cargo")
+        .current_dir(&root)
+        .args([
+            "metadata",
+            "--locked",
+            "--offline",
+            "--format-version",
+            "1",
+            "--manifest-path",
+        ])
+        .arg(&manifest)
+        .output()
+        .expect("resolve the generated consumer's locked dependencies");
+    assert!(
+        metadata.status.success(),
+        "consumer metadata: {}",
+        String::from_utf8_lossy(&metadata.stderr)
+    );
+    let graph: serde_json::Value =
+        serde_json::from_slice(&metadata.stdout).expect("consumer metadata");
+    let drivers: Vec<_> = graph["packages"]
+        .as_array()
+        .expect("resolved packages")
+        .iter()
+        .filter(|p| p["name"] == "sqlx-sqlite")
+        .map(|p| {
+            fs::canonicalize(p["manifest_path"].as_str().expect("SQLite driver manifest"))
+                .expect("resolve SQLite driver path")
+        })
+        .collect();
+    let expected_driver = root.join("kernel/crates/oclive_sqlx/vendor/sqlx-sqlite/Cargo.toml");
+    assert_eq!(
+        drivers,
+        [expected_driver.canonicalize().expect("bundled driver")]
+    );
     assert!(stdout.contains("developer_converter_uses_generated_public_surface ... ok"));
     assert!(stderr.contains("Doc-tests minimal_consumer"));
     assert_eq!(

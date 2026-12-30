@@ -11,4 +11,5 @@ workspace = true
 
 [dependencies]
 sqlx-core = { version = "0.8.6", default-features = false, features = ["migrate", "_rt-tokio"] }
-sqlx-sqlite = { version = "0.8.6", default-features = false, features = ["bundled", "migrate"] }
+# External Host projects do not inherit the workspace's [patch.crates-io].
+sqlx-sqlite = { path = "vendor/sqlx-sqlite", version = "0.8.6", default-features = false, features = ["bundled", "migrate"] }
