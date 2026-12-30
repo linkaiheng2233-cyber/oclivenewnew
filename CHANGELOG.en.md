@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- **Chat Pro automatic address**. Switching back to automatic now previews the Ollama address inherited at startup or the local default. Saving and restarting no longer turns the previous manual address into the automatic value.
 - **Chat Pro fallback replies.** Restore the original question for editing. Only Send starts another turn. Existing drafts and earlier messages are preserved.
 - **Chat Pro model settings.** Distinguish preview addresses from the active endpoint and open the environment check directly. Small windows keep the composer, error details and refresh buttons usable.
 

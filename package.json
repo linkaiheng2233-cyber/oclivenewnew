@@ -1,7 +1,7 @@
 {
   "name": "oclivenewnew",
   "type": "module",
-  "version": "0.6.0-rc.19",
+  "version": "0.6.0",
   "private": true,
   "license": "Apache-2.0",
   "workspaces": [
@@ -145,6 +145,6 @@
     "vite": "^6.4.5",
     "vitest": "4.1.12",
     "vue-tsc": "^3.3.9",
-    "webdriverio": "^9.30.0"
+    "webdriver": "^9.32.0"
   }
 }

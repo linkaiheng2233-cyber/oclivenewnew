@@ -16,12 +16,13 @@ The SQLite driver keeps the SQLx 0.8.6 source and the existing queries. The vend
 | Item | Value |
 |------|-----|
 | **cargo-audit version** | **0.22.2** (pin this major line for comparable reports) |
-| **Latest candidate scan** | **2026-11-14**, rc.15, advisory-db `4ef2df8e806a65e2f1ecc14f56f51249062b23d6`, 1,509 advisories, 699 dependencies, 0 vulnerabilities / 10 existing warnings, exit 0 |
+| **Latest candidate scan** | **2026-12-30**, 0.6.0, advisory-db `55fbfd28e673c42dbf029e5ad0271f8b8c68d22f`, 1,711 advisories, 699 dependencies, 0 vulnerabilities / 12 warnings, exit 0 |
 | **2026-11-03 scan record** | **2026-11-03** (after refreshing advisory-db, `cargo audit --no-fetch --json` checked the same snapshot: **1,402** advisories; final scan **699** dependency entries, 0 vulnerabilities / 10 warnings, exit code **0**. Add direct edges to already locked `same-file 1.0.6` and the official `tauri-plugin-single-instance 2.4.5`; update `async-executor 1.14.0 → 1.14.1`. Preserve other existing package versions, dependency edges and ignores) |
-| **Current npm scan** | Production **0**. Full graph **4 low / 22 moderate / 0 high / 0 critical**. Both `--audit-level=high` checks exit 0 |
+| **Current npm scan** | Production **0**. Full graph **4 low / 6 moderate / 0 high / 0 critical**. Both `--audit-level=high` checks exit 0 |
+| **Desktop native tests** | Native window and plugin isolation tests use the WebDriver protocol client directly. Removing the high-level test library drops its HTML parser dependencies from the development graph. |
 | **Scan path** | Workspace root `Cargo.lock` |
 | **Vulnerability-level count** | **0** (`cargo audit --json` exit code **0**) |
-| **Warning-level count** | **10 reported / 11 matched** (`glib`, five `unic-*`, `zbus_names`/`zvariant`/`zvariant_derive`, and `unsafe-libyaml`, all *unmaintained*/*unsound*; `proc-macro-error` RUSTSEC-2024-0370 remains suppressed by the [`.cargo/audit.toml`](../../.cargo/audit.toml) allowlist — see "Warning-level tracking" below) |
+| **Warning-level count** | **12 reported / 13 matched** (`chrono`, `tao`, `glib`, five `unic-*`, `zbus_names`/`zvariant`/`zvariant_derive`, and `unsafe-libyaml`, all *unmaintained*/*unsound*; `proc-macro-error` RUSTSEC-2024-0370 remains suppressed by the [`.cargo/audit.toml`](../../.cargo/audit.toml) allowlist — see "Warning-level tracking" below) |
 
 > If CI or your machine cannot fetch advisory-db: `cargo audit --no-fetch --stale` (requires a previously fetched local DB).
 
@@ -115,6 +116,8 @@ On 2026-10-20 two more upstream advisories (same CVE-2026-111943, emSign root tr
 | **RUSTSEC-2025-0075 / 0080 / 0081 / 0098 / 0100** | `unic-*` 0.9 | **Open** | Transitively pulled by Tauri `urlpattern`; wait for upstream removal of the unmaintained family |
 | **RUSTSEC-2026-0221** | `event-listener` 5.4.1 | **Fixed · K-SUPPLY-11** | Lockfile upgraded to **5.4.2** on 2026-08-01; both SQLx and zbus/Tauri paths now resolve to the fixed release, without an ignore |
 | **RUSTSEC-2025-0057** | `fxhash` | **Cleared** | 2026-07-14 K-PLATFORM-01a Full · no `fxhash` in Tauri 2 lock graph |
+| **RUSTSEC-2026-0543** | `chrono` | **Open** | Unmaintained. Track replacement paths for date handling. |
+| **RUSTSEC-2026-0717** | `tao` | **Open** | X11 display initialization on Linux. Track the desktop framework update. |
 | **RUSTSEC-2024-0429** | `glib` | **Open** | `VariantStrIter` path; host does not use (Linux wry) |
 | **RUSTSEC-2026-0386** | `tokio` | **Remediated in locked graph · 1.53.3** | Updated and minimum raised on 2026-10-29; refreshed audit no longer matches, with no new ignore. The Unix `AsyncFd` constructor fix does not replace platform/caller acceptance |
 | yanked | `spin` 0.9.8 | **Fixed** — lockfile **0.9.9** | 2026-08-21 compatible-range lockfile refresh; still pulled through `flume` → `sqlx-sqlite` |

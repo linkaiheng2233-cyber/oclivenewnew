@@ -1,10 +1,10 @@
 /**
  * A1.1c minimal native-window smoke (Linux CI + local with tauri-driver).
  * Requires: `tauri-driver` on PATH, debug binary at TAURI_E2E_APP_PATH, optional WebKitWebDriver on Linux.
- * Dev dependency `webdriverio` is used here for WebDriver protocol (not Playwright).
+ * Use the W3C client directly. Playwright supplies assertions and polling.
  */
 import { expect, test } from '@playwright/test'
-import { remote } from 'webdriverio'
+import WebDriver from 'webdriver'
 
 const appPath = process.env.TAURI_E2E_APP_PATH?.trim()
 const driverHost = process.env.TAURI_DRIVER_HOST ?? '127.0.0.1'
@@ -14,17 +14,18 @@ const isolationShellPluginId = 'com.oclive.example.minimal'
 
 async function openNativeSession() {
   try {
-    return await remote({
+    const capabilities = {
+      // WDIO 9+ injects BiDi `webSocketUrl`; Ubuntu WebKitWebDriver (pre-2.46) rejects/hangs.
+      'wdio:enforceWebDriverClassic': true,
+      'tauri:options': {
+        application: appPath,
+      },
+    }
+    return await WebDriver.newSession({
       hostname: driverHost,
       port: driverPort,
       path: '/',
-      capabilities: {
-        // WDIO 9+ injects BiDi `webSocketUrl`; Ubuntu WebKitWebDriver (pre-2.46) rejects/hangs.
-        'wdio:enforceWebDriverClassic': true,
-        'tauri:options': {
-          application: appPath,
-        },
-      },
+      capabilities,
       // Keep retries at 0 (no silent multi-minute hangs); allow one long session create.
       connectionRetryCount: 0,
       connectionRetryTimeout: 120_000,
@@ -36,6 +37,29 @@ async function openNativeSession() {
       `tauri-driver session create failed (POST http://${driverHost}:${driverPort}/session): ${detail}`,
     )
   }
+}
+
+type NativeClient = Awaited<ReturnType<typeof openNativeSession>>
+const elementKey = 'element-6066-11e4-a52e-4f735466cecf'
+
+async function visible(browser: NativeClient, selector: string, timeout = 30_000) {
+  await expect.poll(async () => {
+    const [ref] = await browser.findElements('css selector', selector)
+    if (!ref)
+      return false
+    // WebKitWebDriver does not consistently expose the legacy /displayed endpoint.
+    return browser.executeScript(`
+      const el = arguments[0]
+      return el.getClientRects().length > 0
+        && getComputedStyle(el).visibility === 'visible'
+        && (!el.checkVisibility || el.checkVisibility({ opacityProperty: true }))
+    `, [ref])
+  }, { timeout, message: `Waiting for visible native element ${selector}` }).toBe(true)
+  return browser.findElement('css selector', selector)
+}
+
+function execute<Args extends string[], T>(browser: NativeClient, fn: (...args: Args) => T, ...args: Args): Promise<Awaited<T>> {
+  return browser.executeScript(`return (${fn.toString()}).apply(null, arguments)`, args)
 }
 
 test.describe('Tauri native window (A1.1c smoke)', () => {
@@ -55,29 +79,9 @@ test.describe('Tauri native window (A1.1c smoke)', () => {
     const browser = await openNativeSession()
 
     try {
-      await browser.setTimeout({ implicit: 15_000 })
-      // FluentShell is defineAsyncComponent — wait for shell chrome, not only window title.
-      await browser.waitUntil(
-        async () => {
-          const t = await browser.getTitle()
-          return /OCLIVE|沐沐/i.test(t)
-        },
-        {
-          timeout: 60_000,
-          timeoutMsg: 'window title never matched OCLIVE / oclivenewnew / 沐沐',
-        },
-      )
-      const title = await browser.getTitle()
-      expect(title).toMatch(/OCLIVE|沐沐/i)
-
-      const leftPane = await browser.$('.left-pane')
-      // Use WebdriverIO wait (Playwright expect has no toBeDisplayed for WDIO elements).
-      await leftPane.waitForDisplayed({ timeout: 60_000 })
-      expect(await leftPane.isDisplayed()).toBe(true)
-
-      const roleSelect = await browser.$('.selector-row--topbar select')
-      await roleSelect.waitForDisplayed({ timeout: 30_000 })
-      expect(await roleSelect.isDisplayed()).toBe(true)
+      await expect.poll(() => browser.getTitle(), { timeout: 60_000 }).toMatch(/OCLIVE|沐沐|A\.I\.Live Chat Pro/i)
+      await visible(browser, '.role-nav, .left-pane', 60_000)
+      await visible(browser, '.role-nav .nav-button.active, .selector-row--topbar select')
     }
     finally {
       await browser.deleteSession()
@@ -93,22 +97,19 @@ test.describe('Tauri native window (A1.1c smoke)', () => {
     const browser = await openNativeSession()
 
     try {
-      await browser.setTimeout({ implicit: 15_000 })
-      const frame = await browser.$('#oclive-directory-shell-frame')
-      await frame.waitForDisplayed({ timeout: 60_000 })
-      expect(await frame.getAttribute('sandbox')).toBe('allow-scripts')
+      const frame = await visible(browser, '#oclive-directory-shell-frame', 60_000)
+      expect(await browser.getElementAttribute(frame[elementKey], 'sandbox')).toBe('allow-scripts')
       const expectedShellUrl = process.platform === 'win32'
         ? 'https://ocliveplugin.localhost/com.oclive.example.minimal/ui/index.html'
         : 'ocliveplugin://localhost/com.oclive.example.minimal/ui/index.html'
-      expect(await frame.getAttribute('src')).toBe(expectedShellUrl)
-      expect(await browser.$('.left-pane').isExisting()).toBe(false)
+      expect(await browser.getElementAttribute(frame[elementKey], 'src')).toBe(expectedShellUrl)
+      expect(await browser.findElements('css selector', '.left-pane, .role-nav')).toHaveLength(0)
 
       await browser.switchToFrame(frame)
-      const heading = await browser.$('h1')
-      await heading.waitForDisplayed({ timeout: 30_000 })
-      expect(await heading.getText()).toContain('目录插件整壳')
+      const heading = await visible(browser, 'h1')
+      expect(await browser.getElementText(heading[elementKey])).toContain('目录插件整壳')
 
-      const isolation = await browser.execute(() => {
+      const isolation = await execute(browser, () => {
         let parentDomAccessible = true
         try {
           void window.parent.document.body
@@ -130,7 +131,7 @@ test.describe('Tauri native window (A1.1c smoke)', () => {
 
       // WebView2 may expose an internals object to a sandboxed frame. What matters
       // is that a registered host command cannot be invoked outside the broker.
-      const directIpc = await browser.execute(async () => {
+      const directIpc = await execute(browser, async () => {
         const internals = (
           globalThis as typeof globalThis & {
             __TAURI_INTERNALS__?: { invoke?: (command: string, args: unknown) => Promise<unknown> }
@@ -157,22 +158,18 @@ test.describe('Tauri native window (A1.1c smoke)', () => {
       })
       expect(['unavailable', 'rejected']).toContain(directIpc)
 
-      const bootstrap = await browser.$('#boot')
-      await browser.waitUntil(
-        async () =>
-          (await bootstrap.getText()).includes('com.oclive.example.minimal'),
-        {
-          timeout: 30_000,
-          timeoutMsg: 'isolated shell broker never returned bootstrap',
-        },
-      )
+      const bootstrap = await visible(browser, '#boot')
+      await expect.poll(() => browser.getElementText(bootstrap[elementKey]), {
+        timeout: 30_000,
+        message: 'isolated shell broker never returned bootstrap',
+      }).toContain('com.oclive.example.minimal')
 
       // A plugin can embed another plugin's public HTML asset, but opaque frames
       // must not expose that other plugin's live DOM to the embedding plugin.
       const otherPluginUrl = process.platform === 'win32'
         ? 'https://ocliveplugin.localhost/com.oclive.voice.asr/slots/toolbar.html'
         : 'ocliveplugin://localhost/com.oclive.voice.asr/slots/toolbar.html'
-      await browser.execute((url) => {
+      await execute(browser, (url) => {
         const child = document.createElement('iframe')
         child.id = 'other-plugin-isolation-probe'
         child.setAttribute('sandbox', 'allow-scripts')
@@ -182,17 +179,17 @@ test.describe('Tauri native window (A1.1c smoke)', () => {
         child.src = url
         document.body.append(child)
       }, otherPluginUrl)
-      const otherFrame = await browser.$('#other-plugin-isolation-probe')
-      await browser.waitUntil(
-        async () => (await otherFrame.getAttribute('data-loaded')) === 'true',
-        { timeout: 30_000, timeoutMsg: 'other plugin frame never loaded' },
-      )
-      expect(await browser.execute(() => {
+      const otherFrame = await visible(browser, '#other-plugin-isolation-probe')
+      await expect.poll(() => browser.getElementAttribute(otherFrame[elementKey], 'data-loaded'), {
+        timeout: 30_000,
+        message: 'other plugin frame never loaded',
+      }).toBe('true')
+      expect(await execute(browser, () => {
         const child = document.querySelector<HTMLIFrameElement>('#other-plugin-isolation-probe')
         return child?.contentDocument === null
       })).toBe(true)
       await browser.switchToFrame(otherFrame)
-      await browser.$('button#record').waitForExist({ timeout: 30_000 })
+      await expect.poll(() => browser.findElements('css selector', 'button#record'), { timeout: 30_000 }).toHaveLength(1)
     }
     finally {
       await browser.deleteSession()

@@ -16,12 +16,13 @@ SQLite 驱动沿用 SQLx 0.8.6 源码和 SQL 查询。仓库内的驱动副本�
 | 项 | 值 |
 |----|-----|
 | **cargo-audit 版本** | **0.22.2**（建议固定该主版本以便报告可比） |
-| **最新候选扫描** | **2026-11-14**，rc.15，advisory-db `4ef2df8e806a65e2f1ecc14f56f51249062b23d6`，1509 条公告，699 个依赖，0 漏洞 / 10 既有警告，退出 0 |
+| **最新候选扫描** | **2026-12-30**，0.6.0，advisory-db `55fbfd28e673c42dbf029e5ad0271f8b8c68d22f`，1711 条公告，699 个依赖，0 漏洞 / 12 条警告，退出 0 |
 | **2026-11-03 扫描记录** | **2026-11-03**（本地刷新 advisory-db 后以 `cargo audit --no-fetch --json` 核同一快照，共 **1402** 条；最终扫描 **699** 个依赖条目；漏洞级 **0**、警告级 **10**；退出码 **0**。增加已锁定的 `same-file 1.0.6` 直接依赖与官方 `tauri-plugin-single-instance 2.4.5`；`async-executor 1.14.0 → 1.14.1`，其余既有包版本、依赖边与忽略项保留） |
-| **本轮 npm 扫描** | 生产依赖 **0**。完整依赖图 **4 low / 22 moderate / 0 high / 0 critical**。两条 `--audit-level=high` 检查均退出 0 |
+| **本轮 npm 扫描** | 生产依赖 **0**。完整依赖图 **4 low / 6 moderate / 0 high / 0 critical**。两条 `--audit-level=high` 检查均退出 0 |
+| **桌面原生测试** | 原生窗口与插件隔离测试直接使用 WebDriver 协议客户端，移除高层测试库引入的 HTML 解析依赖。此调整仅影响测试工具。 |
 | **扫描路径** | 工作区根目录 `Cargo.lock` |
 | **漏洞级命中数** | **0**（`cargo audit --json` 退出码 **0**） |
-| **警告级命中数** | **报出 10 / 实际命中 11**（`glib`、5 个 `unic-*`、`zbus_names`/`zvariant`/`zvariant_derive`、`unsafe-libyaml`，均为 *unmaintained*/*unsound*；`proc-macro-error` RUSTSEC-2024-0370 仍由 [`.cargo/audit.toml`](../../.cargo/audit.toml) allowlist 抑制，见下「警告级跟踪」） |
+| **警告级命中数** | **报出 12 / 实际命中 13**（`chrono`、`tao`、`glib`、5 个 `unic-*`、`zbus_names`/`zvariant`/`zvariant_derive`、`unsafe-libyaml`，均为 *unmaintained*/*unsound*；`proc-macro-error` RUSTSEC-2024-0370 仍由 [`.cargo/audit.toml`](../../.cargo/audit.toml) allowlist 抑制，见下「警告级跟踪」） |
 
 > 若 CI 或本机无法拉取 advisory-db，可使用：`cargo audit --no-fetch --stale`（依赖本地已 fetch 的数据库）。
 
@@ -117,6 +118,8 @@ SQLite 驱动沿用 SQLx 0.8.6 源码和 SQL 查询。仓库内的驱动副本�
 | **RUSTSEC-2025-0075 / 0080 / 0081 / 0098 / 0100** | `unic-*` 0.9 | **开放** | 经 Tauri `urlpattern` 传递引入；等待上游移除未维护依赖 |
 | **RUSTSEC-2026-0221** | `event-listener` 5.4.1 | **已修复 · K-SUPPLY-11** | 2026-08-01 锁文件升级至 **5.4.2**；SQLx 与 zbus/Tauri 两条路径均已解析到修复版，未加入 ignore |
 | **RUSTSEC-2025-0057** | `fxhash` | **已清零** | 2026-07-14 K-PLATFORM-01a Full · Tauri 2 锁图无 `fxhash` |
+| **RUSTSEC-2026-0543** | `chrono` | **开放** | 已停止维护，跟踪日期处理依赖的替代方案。 |
+| **RUSTSEC-2026-0717** | `tao` | **开放** | Linux 的 X11 显示初始化路径，跟踪桌面框架更新。 |
 | **RUSTSEC-2024-0429** | `glib` | **开放** | `VariantStrIter` 路径；宿主未使用（Linux wry） |
 | **RUSTSEC-2026-0386** | `tokio` | **锁定图已修补 · 1.53.3** | 2026-10-29 升级并收紧最低版本；刷新审计不再命中，未添加 ignore。Unix `AsyncFd` 安全构造器的修补不替代平台与调用链验收 |
 | yanked | `spin` 0.9.8 | **已修复** — 锁文件 **0.9.9** | 2026-08-21 兼容范围锁文件更新；仍经 `flume` → `sqlx-sqlite` 引入 |

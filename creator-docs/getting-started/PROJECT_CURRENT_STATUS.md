@@ -4,7 +4,7 @@
 
 [English](../../creator-docs-en/getting-started/PROJECT_CURRENT_STATUS.md)
 
-**快照日期**：2026-12-26。随版本或交付状态变化更新；文档更新本身不产生新的运行验收。
+**快照日期**：2026-12-30。随版本或交付状态变化更新；文档更新本身不产生新的运行验收。
 
 ---
 
@@ -12,8 +12,8 @@
 
 | 项 | 值 |
 |----|-----|
-| 桌面应用语义化版本 | **0.6.0-rc.19**（[package.json](../../package.json)、[Tauri 配置](../../distros/desktop-tauri/tauri.conf.json)、[桌面 manifest](../../distros/desktop-tauri/Cargo.toml) 对齐，供内测验收） |
-| Windows MSI 数值版本 | **0.6.0.19**，与桌面候选版对应，独立于 CLI 和内核版本 |
+| 桌面应用语义化版本 | **0.6.0**（[package.json](../../package.json)、[Tauri 配置](../../distros/desktop-tauri/tauri.conf.json)、[桌面 manifest](../../distros/desktop-tauri/Cargo.toml) 对齐） |
+| Windows MSI 数值版本 | **0.6.0.20**，与桌面应用对应，独立于 CLI 和内核版本 |
 | CLI / runtime / validation | **0.1.0 / 0.2.0 / 0.1.0**；分别见 [CLI](../../kernel/crates/oclive-cli/Cargo.toml)、[runtime](../../kernel/crates/oclive_kernel_runtime/Cargo.toml)、[validation](../../kernel/crates/oclive_validation/Cargo.toml) |
 | 默认 HTTP API（`--api`） | `http://127.0.0.1:8420`（`GET /health` 公开探活；其余路由默认强制 `OCLIVE_API_TOKEN`） |
 | 用户可见变更流水 | **[CHANGELOG.md](../../CHANGELOG.md)**（中文）· **[CHANGELOG.en.md](../../CHANGELOG.en.md)**（英文，与中文同步维护条目） |
@@ -22,6 +22,7 @@
 
 ## 交付面（本仓库 `oclivenewnew`）
 
+- **2026-12-30 Chat Pro 0.6.0 发布准备**。根据 rc.19 标准账户验收反馈，修复 Ollama 自动地址恢复问题。Windows 安装包未签名，不含 Ollama 和模型权重，尚未公开发布。
 - **2026-12-26 Chat Pro rc.19 内测候选**。rc.18 已验证标准账户重开后仍继承模型地址。rc.19 重点复测填回原文后确认发送、小窗断连详情、模型地址预览及自检入口。测试机仍未观察到安装器自然占用。
 
 - **2026-12-18 Chat Pro rc.18 内测候选**。rc.17 已验证标准账户升级、历史回读和两种 WebView 清理选项。rc.18 集中复测模型地址、自检、断连恢复及窄窗显示。原安装向导的占用重试已在开发机受控环境验证，测试机自然占用仍未触发。
